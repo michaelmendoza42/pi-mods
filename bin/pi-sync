@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# pi-sync — sync pi customizations between this repo and ~/.pi/agent
+#
+# Tracking model: a path is "tracked" iff it exists in pi-customizations/.
+# Live-only items are reported as "untracked" so you can opt-in via `pi-sync add`.
+#
+# Layout (REPO ↔ LIVE):
+#   pi-customizations/skills/<name>/      ↔ ~/.pi/agent/skills/<name>/
+#   pi-customizations/extensions/<f>      ↔ ~/.pi/agent/extensions/<f>
+#   pi-customizations/prompts/<f>         ↔ ~/.pi/agent/prompts/<f>
+#   pi-customizations/themes/<f>          ↔ ~/.pi/agent/themes/<f>
+#   pi-customizations/config/<f>          ↔ ~/.pi/agent/<f>      (flat config files)
+#
+# Commands:
+#   status          show drift between repo and live
+#   diff [path]     show unified diff for tracked items (or one path)
+#   pull [path]     copy live → repo (all tracked, or one path)
+#   push [path]     copy repo → live (all tracked, or one path)
+#   add <livepath>  start tracking a live item (copies live → repo)
+#   rm  <path>      stop tracking (removes from repo only; live untouched)
+#
+# Examples:
+#   pi-sync status
+#   pi-sync pull
+#   pi-sync push skills/finish-up
+#   pi-sync add ~/.pi/agent/skills/design-taste-frontend
+#   pi-sync diff config/AGENTS.md
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$REPO_ROOT/pi-customizations"
+LIVE="$HOME/.pi/agent"
+
+# Config files (flat) tracked under pi-customizations/config/.
+CONFIG_FILES=(
+  AGENTS.md
+  models.json
+  mcp.json
+  auto-complexity.json
+  auto-complexity-routes.jsonl
+  PLAN.prompt.md
+  GLOSSARY.md
+)
+
+# Subdir buckets that mirror 1:1.
+BUCKETS=(skills extensions prompts themes)
+
+c_red()   { printf '\033[31m%s\033[0m' "$*"; }
+c_grn()   { printf '\033[32m%s\033[0m' "$*"; }
+c_yel()   { printf '\033[33m%s\033[0m' "$*"; }
+c_dim()   { printf '\033[2m%s\033[0m' "$*"; }
+c_bold()  { printf '\033[1m%s\033[0m' "$*"; }
+
+# Map a logical path (e.g. "skills/finish-up" or "config/AGENTS.md") to (repo,live) absolute paths.
+# Echoes "<repo_path>\t<live_path>".
+resolve() {
+  local logical="$1"
+  local repo_path live_path
+  case "$logical" in
+    config/*)
+      repo_path="$REPO/$logical"
+      live_path="$LIVE/${logical#config/}"
+      ;;
+    skills/*|extensions/*|prompts/*|themes/*)
+      repo_path="$REPO/$logical"
+      live_path="$LIVE/$logical"
+      ;;
+    *)
+      echo "ERR: unknown logical path: $logical" >&2
+      return 1
+      ;;
+  esac
+  printf '%s\t%s\n' "$repo_path" "$live_path"
+}
+
+# Enumerate all tracked logical paths (anything that exists under pi-customizations/).
+list_tracked() {
+  # Buckets: list direct children (skills are dirs, extensions/prompts/themes are files).
+  local b entry
+  for b in "${BUCKETS[@]}"; do
+    [[ -d "$REPO/$b" ]] || continue
+    while IFS= read -r entry; do
+      [[ -z "$entry" ]] && continue
+      printf '%s/%s\n' "$b" "$(basename "$entry")"
+    done < <(find "$REPO/$b" -mindepth 1 -maxdepth 1 \! -name '.DS_Store' 2>/dev/null)
+  done
+  # Config files.
+  if [[ -d "$REPO/config" ]]; then
+    local f
+    for f in "${CONFIG_FILES[@]}"; do
+      [[ -e "$REPO/config/$f" ]] && printf 'config/%s\n' "$f"
+    done
+  fi
+}
+
+# Enumerate all logical paths that exist live (used to detect untracked).
+list_live() {
+  local b entry
+  for b in "${BUCKETS[@]}"; do
+    [[ -d "$LIVE/$b" ]] || continue
+    while IFS= read -r entry; do
+      [[ -z "$entry" ]] && continue
+      printf '%s/%s\n' "$b" "$(basename "$entry")"
+    done < <(find "$LIVE/$b" -mindepth 1 -maxdepth 1 \! -name '.DS_Store' 2>/dev/null)
+  done
+  local f
+  for f in "${CONFIG_FILES[@]}"; do
+    [[ -e "$LIVE/$f" ]] && printf 'config/%s\n' "$f"
+  done
+}
+
+# Compare two paths (file or dir). Echo: same | differ | only-repo | only-live | missing | broken-repo
+# `-e` follows symlinks, so a broken symlink in the repo would look like "missing".
+# We treat a present-but-broken repo symlink as broken-repo so the user is told.
+compare_pair() {
+  local rp="$1" lp="$2"
+  local re=0 le=0 broken=0
+  if [[ -e "$rp" ]]; then
+    re=1
+  elif [[ -L "$rp" ]]; then
+    re=1; broken=1
+  fi
+  [[ -e "$lp" ]] && le=1
+  if (( broken == 1 )); then echo broken-repo; return; fi
+  if (( re == 0 && le == 0 )); then echo missing; return; fi
+  if (( re == 1 && le == 0 )); then echo only-repo; return; fi
+  if (( re == 0 && le == 1 )); then echo only-live; return; fi
+  if diff -rq "$rp" "$lp" >/dev/null 2>&1; then echo same; else echo differ; fi
+}
+
+cmd_status() {
+  local tracked logical state rp lp
+  echo "$(c_bold "Tracked items (repo ↔ live):")"
+  while IFS= read -r logical; do
+    IFS=$'\t' read -r rp lp < <(resolve "$logical")
+    state="$(compare_pair "$rp" "$lp")"
+    case "$state" in
+      same)        printf '  %s  %s\n' "$(c_dim '=')" "$logical" ;;
+      differ)      printf '  %s  %s\n' "$(c_yel '~')" "$logical" ;;
+      only-repo)   printf '  %s  %s  %s\n' "$(c_red '<')" "$logical" "$(c_dim '(missing live — push to install)')" ;;
+      only-live)   printf '  %s  %s  %s\n' "$(c_red '>')" "$logical" "$(c_dim '(missing repo — should not happen)')" ;;
+      broken-repo) printf '  %s  %s  %s\n' "$(c_red '!')" "$logical" "$(c_dim '(broken symlink in repo — pi-sync rm + add to repair)')" ;;
+    esac
+  done < <(list_tracked)
+
+  echo
+  echo "$(c_bold "Untracked live items (use \`pi-sync add\` to start tracking):")"
+  local any=0 live_logical
+  while IFS= read -r live_logical; do
+    if ! grep -qxF "$live_logical" <(list_tracked); then
+      printf '  %s  %s\n' "$(c_grn '+')" "$live_logical"
+      any=1
+    fi
+  done < <(list_live)
+  (( any == 0 )) && echo "  $(c_dim '(none)')"
+
+  echo
+  echo "$(c_dim 'Legend: = same   ~ differs   < repo-only   > live-only   ! broken-symlink   + untracked-live')"
+}
+
+# Copy src → dst, replacing dst (file or dir).
+# Dereferences symlinks so the destination always contains real content —
+# important because some live skills are symlinks into ~/.agents/skills/.
+copy_replace() {
+  local src="$1" dst="$2"
+  mkdir -p "$(dirname "$dst")"
+  # Resolve src through any leading symlink so -d test reflects the target.
+  local src_real="$src"
+  if [[ -L "$src" ]]; then
+    src_real="$(cd "$(dirname "$src")" && cd "$(readlink "$src")" 2>/dev/null && pwd)/" || src_real="$src"
+    # If readlink target is relative and resolves, src_real ends with /.
+    src_real="${src_real%/}"
+    [[ -z "$src_real" ]] && src_real="$src"
+  fi
+  if [[ -d "$src_real" ]]; then
+    rm -rf "$dst"
+    # -RL follows symlinks so we copy real files, not link nodes.
+    cp -RL "$src" "$dst"
+  else
+    # -L for files too: if src is a symlink to a file, copy the target.
+    rm -f "$dst"
+    cp -L -p "$src" "$dst"
+  fi
+}
+
+cmd_pull() {
+  local target="${1:-}" logical rp lp
+  while IFS= read -r logical; do
+    [[ -n "$target" && "$logical" != "$target" ]] && continue
+    IFS=$'\t' read -r rp lp < <(resolve "$logical")
+    if [[ ! -e "$lp" ]]; then
+      echo "  $(c_yel 'skip') $logical $(c_dim '(no live copy)')"
+      continue
+    fi
+    if diff -rq "$rp" "$lp" >/dev/null 2>&1; then
+      echo "  $(c_dim '=   ') $logical"
+    else
+      copy_replace "$lp" "$rp"
+      echo "  $(c_grn 'pull') $logical"
+    fi
+  done < <(list_tracked)
+}
+
+cmd_push() {
+  local target="${1:-}" logical rp lp
+  while IFS= read -r logical; do
+    [[ -n "$target" && "$logical" != "$target" ]] && continue
+    IFS=$'\t' read -r rp lp < <(resolve "$logical")
+    if [[ ! -e "$rp" ]]; then
+      echo "  $(c_yel 'skip') $logical $(c_dim '(no repo copy)')"
+      continue
+    fi
+    if diff -rq "$rp" "$lp" >/dev/null 2>&1; then
+      echo "  $(c_dim '=   ') $logical"
+    else
+      copy_replace "$rp" "$lp"
+      echo "  $(c_grn 'push') $logical"
+    fi
+  done < <(list_tracked)
+}
+
+cmd_diff() {
+  local target="${1:-}" logical rp lp
+  while IFS= read -r logical; do
+    [[ -n "$target" && "$logical" != "$target" ]] && continue
+    IFS=$'\t' read -r rp lp < <(resolve "$logical")
+    if [[ ! -e "$rp" || ! -e "$lp" ]]; then continue; fi
+    if ! diff -rq "$rp" "$lp" >/dev/null 2>&1; then
+      echo "$(c_bold "=== $logical ===")"
+      diff -ruN "$rp" "$lp" || true
+    fi
+  done < <(list_tracked)
+}
+
+# Convert a live path (absolute or under ~/.pi/agent/) into a logical path.
+livepath_to_logical() {
+  local raw="$1" abs
+  abs="$(cd "$(dirname "$raw")" 2>/dev/null && pwd)/$(basename "$raw")" || abs="$raw"
+  case "$abs" in
+    "$LIVE"/skills/*|"$LIVE"/extensions/*|"$LIVE"/prompts/*|"$LIVE"/themes/*)
+      local rest="${abs#$LIVE/}"
+      # trim to first two segments (bucket + name)
+      printf '%s/%s\n' "${rest%%/*}" "$(echo "$rest" | cut -d/ -f2)"
+      ;;
+    "$LIVE"/*)
+      local f="${abs#$LIVE/}"
+      # only allow known config files
+      local known
+      for known in "${CONFIG_FILES[@]}"; do
+        if [[ "$f" == "$known" ]]; then
+          printf 'config/%s\n' "$f"
+          return
+        fi
+      done
+      echo "ERR: $abs is not in the tracked config allowlist (edit CONFIG_FILES in pi-sync)" >&2
+      return 1
+      ;;
+    *)
+      echo "ERR: $abs is not under $LIVE" >&2
+      return 1
+      ;;
+  esac
+}
+
+cmd_add() {
+  local raw="${1:?usage: pi-sync add <live-path>}"
+  local logical rp lp
+  logical="$(livepath_to_logical "$raw")"
+  IFS=$'\t' read -r rp lp < <(resolve "$logical")
+  [[ -e "$lp" ]] || { echo "ERR: live path missing: $lp" >&2; exit 1; }
+  copy_replace "$lp" "$rp"
+  echo "  $(c_grn 'add ') $logical"
+}
+
+cmd_rm() {
+  local logical="${1:?usage: pi-sync rm <logical-path>}"
+  local rp lp
+  IFS=$'\t' read -r rp lp < <(resolve "$logical")
+  [[ -e "$rp" ]] || { echo "ERR: not tracked: $logical" >&2; exit 1; }
+  rm -rf "$rp"
+  echo "  $(c_red 'rm  ') $logical $(c_dim '(repo only; live untouched)')"
+}
+
+usage() {
+  sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed -e '$d' -e 's/^# \{0,1\}//'
+}
+
+main() {
+  local cmd="${1:-status}"
+  shift || true
+  case "$cmd" in
+    status)        cmd_status "$@" ;;
+    pull)          cmd_pull   "$@" ;;
+    push)          cmd_push   "$@" ;;
+    diff)          cmd_diff   "$@" ;;
+    add)           cmd_add    "$@" ;;
+    rm)            cmd_rm     "$@" ;;
+    -h|--help|help) usage ;;
+    *) echo "unknown command: $cmd" >&2; usage; exit 2 ;;
+  esac
+}
+
+main "$@"

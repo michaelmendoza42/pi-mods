@@ -1,0 +1,84 @@
+{
+  "providers": {
+    "codexmax": {
+      "baseUrl": "https://api.codexmaxxing.baby/v1",
+      "api": "openai-responses",
+      "apiKey": "ca_v1.aHR0cHM6Ly9hcGkuY29kZXhtYXh4aW5nLmJhYnk.mrM2kdA9NyVztN9gNgZNJcLeZ8nRE7fKrFVEfVOP_hI",
+      "authHeader": true,
+      "models": [
+        {
+          "id": "gpt-5.5",
+          "name": "GPT-5.5 (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.4",
+          "name": "GPT-5.4 (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.4-mini",
+          "name": "GPT-5.4 Mini (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.3-codex",
+          "name": "GPT-5.3 Codex (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.2-codex",
+          "name": "GPT-5.2 Codex (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.2",
+          "name": "GPT-5.2 (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.1-codex-max",
+          "name": "GPT-5.1 Codex Max (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "gpt-5.1-codex-mini",
+          "name": "GPT-5.1 Codex Mini (CodexMax)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 400000,
+          "maxTokens": 128000,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}

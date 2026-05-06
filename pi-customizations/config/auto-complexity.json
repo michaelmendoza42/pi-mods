@@ -1,0 +1,262 @@
+{
+  "enabled": true,
+  "notifyOnRouteChange": false,
+  "logRoutes": true,
+  "logPath": ".pi/auto-complexity-routes.jsonl",
+  "logPromptPreview": true,
+  "tuning": {
+    "history": [
+      {
+        "ts": "2026-04-21T01:06:40.969Z",
+        "changes": [
+          {
+            "kind": "archetypeBias",
+            "priority": 65.99999999999999,
+            "rationale": "archetype 'review' at 'complex' bad-rate 100% (4/4, 0 explicit + 4 implicit) across 22 routes. Current bias 0; bumping +1.",
+            "samples": {
+              "count": 22,
+              "badExplicit": 0,
+              "badImplicit": 4,
+              "explicitVerdicts": 0,
+              "combinedVerdicts": 4,
+              "badRate": 1,
+              "currentBias": 0
+            },
+            "archetype": "review",
+            "delta": 1
+          }
+        ],
+        "rationale": "archetypeBias[review] +1",
+        "preState": {}
+      },
+      {
+        "ts": "2026-04-21T09:24:07.749Z",
+        "changes": [
+          {
+            "kind": "ruleWeight",
+            "priority": 99.67531945291786,
+            "rationale": "rule 'structured' correlates +98pp with bad outcomes (30/30 bad when fired vs 4/222 when not). Base delta 1; proposing +1 weight.",
+            "samples": {
+              "fires": 30,
+              "notFires": 222,
+              "badWhenFired": 30,
+              "badWhenNotFired": 4,
+              "correlation": 0.9819819819819819,
+              "baseDelta": 1
+            },
+            "ruleId": "structured",
+            "delta": 1
+          },
+          {
+            "kind": "ruleWeight",
+            "priority": 99.67531945291786,
+            "rationale": "rule 'length-mid' correlates +98pp with bad outcomes (30/30 bad when fired vs 4/222 when not). Base delta 1; proposing +1 weight.",
+            "samples": {
+              "fires": 30,
+              "notFires": 222,
+              "badWhenFired": 30,
+              "badWhenNotFired": 4,
+              "correlation": 0.9819819819819819,
+              "baseDelta": 1
+            },
+            "ruleId": "length-mid",
+            "delta": 1
+          },
+          {
+            "kind": "ruleWeight",
+            "priority": 98.76858660277078,
+            "rationale": "rule 'multi-step' correlates +97pp with bad outcomes (28/28 bad when fired vs 6/224 when not). Base delta 2; proposing +1 weight.",
+            "samples": {
+              "fires": 28,
+              "notFires": 224,
+              "badWhenFired": 28,
+              "badWhenNotFired": 6,
+              "correlation": 0.9732142857142857,
+              "baseDelta": 2
+            },
+            "ruleId": "multi-step",
+            "delta": 1
+          },
+          {
+            "kind": "archetypeBias",
+            "priority": 65.99999999999999,
+            "rationale": "archetype 'planning' at 'complex' bad-rate 100% (3/3, 0 explicit + 3 implicit) across 21 routes. Current bias 0; bumping +1.",
+            "samples": {
+              "count": 21,
+              "badExplicit": 0,
+              "badImplicit": 3,
+              "explicitVerdicts": 0,
+              "combinedVerdicts": 3,
+              "badRate": 1,
+              "currentBias": 0
+            },
+            "archetype": "planning",
+            "delta": 1
+          },
+          {
+            "kind": "archetypeBias",
+            "priority": 65.99999999999999,
+            "rationale": "archetype 'debug' at 'complex' bad-rate 100% (7/7, 0 explicit + 7 implicit) across 84 routes. Current bias 0; bumping +1.",
+            "samples": {
+              "count": 84,
+              "badExplicit": 0,
+              "badImplicit": 7,
+              "explicitVerdicts": 0,
+              "combinedVerdicts": 7,
+              "badRate": 1,
+              "currentBias": 0
+            },
+            "archetype": "debug",
+            "delta": 1
+          }
+        ],
+        "rationale": "ruleWeights[structured] +1; ruleWeights[length-mid] +1; ruleWeights[multi-step] +1; archetypeBias[planning] +1; archetypeBias[debug] +1",
+        "preState": {
+          "archetypeBias": {
+            "review": 1
+          }
+        }
+      },
+      {
+        "ts": "2026-04-22T00:00:00.000Z",
+        "changes": [],
+        "rationale": "manual rollback: cleared archetypeBias (review/planning/debug +1) and ruleWeights (structured/length-mid/multi-step +1); also dropped exploratory thresholds {moderate:2,complex:7}. Overlay reset to defaults because routing was trending high and prior `/auto-complexity learn --rollback` left no trace on this file.",
+        "preState": {
+          "thresholds": {
+            "moderate": 2,
+            "complex": 7
+          },
+          "archetypeBias": {
+            "review": 1,
+            "planning": 1,
+            "debug": 1
+          },
+          "ruleWeights": {
+            "structured": 1,
+            "length-mid": 1,
+            "multi-step": 1
+          }
+        }
+      },
+      {
+        "ts": "2026-04-24T05:00:49.280Z",
+        "changes": [
+          {
+            "kind": "ruleWeight",
+            "priority": 59.73583960872189,
+            "rationale": "rule 'terminal' signedCorr -58pp (bad 0pp, overServed 59pp; 2/22 bad when fired vs 10/116 when not). Base delta 1; proposing -1 weight (de-escalate).",
+            "samples": {
+              "fires": 22,
+              "notFires": 116,
+              "badWhenFired": 2,
+              "badWhenNotFired": 10,
+              "badCorrelation": 0.004702194357366768,
+              "overServedWhenFired": 19,
+              "overServedWhenNotFired": 33,
+              "overServedCorrelation": 0.5886363636363636,
+              "signedCorrelation": -0.5839341692789969,
+              "baseDelta": 1
+            },
+            "direction": "de-escalate",
+            "ruleId": "terminal",
+            "delta": -1
+          },
+          {
+            "kind": "ruleWeight",
+            "priority": 51.052865217106856,
+            "rationale": "rule 'structured' signedCorr -49pp (bad 11pp, overServed 61pp; 7/42 bad when fired vs 5/96 when not). Base delta 1; proposing -1 weight (de-escalate).",
+            "samples": {
+              "fires": 42,
+              "notFires": 96,
+              "badWhenFired": 7,
+              "badWhenNotFired": 5,
+              "badCorrelation": 0.11458333333333331,
+              "overServedWhenFired": 34,
+              "overServedWhenNotFired": 18,
+              "overServedCorrelation": 0.6088794926004228,
+              "signedCorrelation": -0.49429615926708953,
+              "baseDelta": 1
+            },
+            "direction": "de-escalate",
+            "ruleId": "structured",
+            "delta": -1
+          },
+          {
+            "kind": "ruleWeight",
+            "priority": 49.869227512368454,
+            "rationale": "rule 'many-and-5' signedCorr -48pp (bad 11pp, overServed 59pp; 5/29 bad when fired vs 7/109 when not). Base delta 1; proposing -1 weight (de-escalate).",
+            "samples": {
+              "fires": 29,
+              "notFires": 109,
+              "badWhenFired": 5,
+              "badWhenNotFired": 7,
+              "badCorrelation": 0.10819360961720975,
+              "overServedWhenFired": 25,
+              "overServedWhenNotFired": 27,
+              "overServedCorrelation": 0.5922619047619048,
+              "signedCorrelation": -0.484068295144695,
+              "baseDelta": 1
+            },
+            "direction": "de-escalate",
+            "ruleId": "many-and-5",
+            "delta": -1
+          },
+          {
+            "kind": "archetypeBias",
+            "priority": 100,
+            "rationale": "archetype 'architectural' at 'complex' overServedRate 100% (5/5) vs bad-rate 0% (0/0). Net -1.00; current bias 0; bumping -1 (de-escalate).",
+            "samples": {
+              "count": 5,
+              "badExplicit": 0,
+              "badImplicit": 0,
+              "explicitVerdicts": 0,
+              "combinedVerdicts": 0,
+              "badRate": 0,
+              "unchallengedCount": 5,
+              "overServedRate": 1,
+              "signedMargin": -1,
+              "currentBias": 0
+            },
+            "direction": "de-escalate",
+            "archetype": "architectural",
+            "delta": -1
+          },
+          {
+            "kind": "archetypeBias",
+            "priority": 60,
+            "rationale": "archetype 'review' at 'complex' overServedRate 72% (18/25) vs bad-rate 12% (3/3). Net -0.60; current bias 0; bumping -1 (de-escalate).",
+            "samples": {
+              "count": 25,
+              "badExplicit": 0,
+              "badImplicit": 3,
+              "explicitVerdicts": 0,
+              "combinedVerdicts": 3,
+              "badRate": 0.12,
+              "unchallengedCount": 18,
+              "overServedRate": 0.72,
+              "signedMargin": -0.6,
+              "currentBias": 0
+            },
+            "direction": "de-escalate",
+            "archetype": "review",
+            "delta": -1
+          }
+        ],
+        "rationale": "ruleWeights[terminal] -1 (de-escalate); ruleWeights[structured] -1 (de-escalate); ruleWeights[many-and-5] -1 (de-escalate); archetypeBias[architectural] -1 (de-escalate); archetypeBias[review] -1 (de-escalate)",
+        "preState": {}
+      }
+    ],
+    "ruleWeights": {
+      "terminal": -1,
+      "structured": -1,
+      "many-and-5": -1
+    },
+    "archetypeBias": {
+      "architectural": -1,
+      "review": -1
+    },
+    "lastUpdated": "2026-04-24T05:00:49.280Z",
+    "updatedBy": "learn"
+  },
+  "activeProfile": "auto"
+}
