@@ -1,0 +1,26 @@
+{
+	"name": "@ifi/pi-mission-gate",
+	"version": "0.1.0",
+	"description": "Local mission approval gate for pi. Blocks mission approvals until review-plan has been run on the relevant mission artifacts.",
+	"keywords": [
+		"pi",
+		"pi-coding-agent",
+		"pi-package",
+		"mission",
+		"review-plan"
+	],
+	"license": "MIT",
+	"type": "module",
+	"files": [
+		"*.ts",
+		"README.md"
+	],
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*"
+	},
+	"pi": {
+		"extensions": [
+			"./index.ts"
+		]
+	}
+}
