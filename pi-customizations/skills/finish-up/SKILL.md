@@ -294,9 +294,10 @@ Before writing the Monologue, read the most recent entries from:
 - `~/.pi/agent/skills/finish-up/monologue-hall-of-fame.md` — Monologues the
   user rated **4 or 5**. Treat these as positive exemplars: match their
   rhythm, specificity, and joke construction.
-- `~/.pi/agent/skills/finish-up/monologue-loser-hall-of-fame.md` — Monologues
-  the user rated **0 or 1**. Treat these as anti-patterns: avoid their
-  structure, tone, or whatever made them flop.
+- `~/.pi/agent/skills/finish-up/monologue-garbage.md` — Monologues
+  the user rated **0–3**. Treat these as learning fodder and anti-patterns:
+  study what underperformed, where the joke construction flattened out, and
+  what to avoid repeating.
 
 If either file is missing or empty, proceed without it. Don't quote, copy, or
 retread previous Monologues — use them only to calibrate taste.
@@ -327,19 +328,25 @@ Rating scale:
 
 - **5** — exceptional; near-perfect beat
 - **4** — solid; landed well
-- **2–3** — fine; nothing notable (no archiving)
+- **2–3** — fine or weak; useful calibration data
 - **1** — bad; mostly flopped
 - **0** — truly cursed; legendary in its awfulness
 
 Then archive based on the rating:
 
 - **4 or 5** → append to `~/.pi/agent/skills/finish-up/monologue-hall-of-fame.md`
-- **0 or 1** → append to `~/.pi/agent/skills/finish-up/monologue-loser-hall-of-fame.md`
-  (the loser hall of fame is celebrated, not hidden — the truly terrible ones
-  are the funniest in retrospect)
-- **2 or 3** → no archive
+- **0–3** → append to `~/.pi/agent/skills/finish-up/monologue-garbage.md`
+  (`garbage` is intentional: keep the misses, the weak ones, and the truly
+  cursed ones together so future Monologues can learn from the whole failure
+  band, not just the total disasters)
 
 Entry format (append, newest at top under the file's existing header):
+
+Implementation note for the agent:
+
+- Prefer the Pi file tools (`read` + `edit` or `write`) to archive entries.
+- Do **not** assume a `python` binary exists on the machine.
+- If you absolutely need a shell helper, use `python3`, not `python`.
 
 ```
 ## YYYY-MM-DD — [short topic tag, e.g. "CSS layout", "daily puzzle generation"]
@@ -354,12 +361,17 @@ Entry format (append, newest at top under the file's existing header):
 
 If the user explicitly says "keep it" or "save that one" without a numeric
 rating, treat it as a 5 and archive to the hall of fame. If they say it was
-awful/cursed/terrible without a number, treat it as a 0 and archive to the
-loser hall of fame.
+awful/cursed/terrible without a number, treat it as a 0 and archive to
+`monologue-garbage.md`.
 
 If the user declines to rate, ignores the prompt, or moves on to a new task,
 do not archive — just move on. Never archive a Monologue without an explicit
 signal. Never re-prompt for a rating; the soft ask happens once and only once.
+Always preserve the numeric rating when archiving so weak 2s and 3s remain
+usable calibration data.
+
+If archiving fails because a helper command is unavailable, retry with the Pi
+file tools or `python3` and complete the archive instead of dropping the rating.
 
 ## Output expectations
 
@@ -379,7 +391,7 @@ When using this skill:
 9. End the same message with a **soft inline 0–5 rating prompt** for the
    Monologue (one short line, e.g. *"Rate it 0–5?"*). Do **not** use the
    `ask_user` tool. When a rating reply arrives, archive to the hall of fame
-   (4–5) or loser hall of fame (0–1) when applicable, and stop. Never
+   (4–5) or `monologue-garbage.md` (0–3) when applicable, and stop. Never
    generate a second Monologue — there is exactly one per run.
 
 ## Notes
