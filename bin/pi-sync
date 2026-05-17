@@ -12,25 +12,32 @@
 #   pi-customizations/config/<f>          ↔ ~/.pi/agent/<f>      (flat config files)
 #
 # Commands:
-#   status          show drift between repo and live
-#   diff [path]     show unified diff for tracked items (or one path)
-#   pull [path]     copy live → repo (all tracked, or one path)
-#   push [path]     copy repo → live (all tracked, or one path)
-#   add <livepath>  start tracking a live item (copies live → repo)
-#   rm  <path>      stop tracking (removes from repo only; live untouched)
+#   status                show drift between repo and live
+#   sync [path]           smart two-way sync for tracked items using saved baseline
+#   resolve <path> --repo force one tracked item repo → live and update baseline
+#   resolve <path> --live force one tracked item live → repo and update baseline
+#   diff [path]           show unified diff for tracked items (or one path)
+#   add <livepath>        start tracking a live item (copies live → repo)
+#   rm  <path>            stop tracking (removes from repo only; live untouched)
 #
-# Examples:
-#   pi-sync status
-#   pi-sync pull
-#   pi-sync push skills/finish-up
-#   pi-sync add ~/.pi/agent/skills/design-taste-frontend
-#   pi-sync diff config/AGENTS.md
+# Legacy/manual escape hatches:
+#   pull [path]           force live → repo
+#   push [path]           force repo → live
+#
+# Sync behavior:
+#   - if only repo changed since last sync, repo wins automatically
+#   - if only live changed since last sync, live wins automatically
+#   - if both changed but ended up identical, sync is recorded
+#   - if both changed differently, sync stops and asks what to do
+#   - on first run, equal items are seeded; pre-existing drift asks what to do
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$REPO_ROOT/pi-customizations"
 LIVE="$HOME/.pi/agent"
+STATE_DIR="$REPO_ROOT/.pi-sync"
+STATE_FILE="$STATE_DIR/state.tsv"
 
 # Config files (flat) tracked under pi-customizations/config/.
 CONFIG_FILES=(
@@ -51,6 +58,14 @@ c_grn()   { printf '\033[32m%s\033[0m' "$*"; }
 c_yel()   { printf '\033[33m%s\033[0m' "$*"; }
 c_dim()   { printf '\033[2m%s\033[0m' "$*"; }
 c_bold()  { printf '\033[1m%s\033[0m' "$*"; }
+
+short_hash() {
+  local v="${1:-}"
+  [[ -z "$v" ]] && { echo "-"; return; }
+  if [[ "$v" == "-" ]]; then echo "missing"; return; fi
+  if [[ "$v" == BROKEN:* ]]; then echo "$v"; return; fi
+  echo "${v:0:12}"
+}
 
 # Map a logical path (e.g. "skills/finish-up" or "config/AGENTS.md") to (repo,live) absolute paths.
 # Echoes "<repo_path>\t<live_path>".
@@ -76,16 +91,14 @@ resolve() {
 
 # Enumerate all tracked logical paths (anything that exists under pi-customizations/).
 list_tracked() {
-  # Buckets: list direct children (skills are dirs, extensions/prompts/themes are files).
   local b entry
   for b in "${BUCKETS[@]}"; do
     [[ -d "$REPO/$b" ]] || continue
     while IFS= read -r entry; do
       [[ -z "$entry" ]] && continue
       printf '%s/%s\n' "$b" "$(basename "$entry")"
-    done < <(find "$REPO/$b" -mindepth 1 -maxdepth 1 \! -name '.DS_Store' 2>/dev/null)
+    done < <(find "$REPO/$b" -mindepth 1 -maxdepth 1 \! -name '.DS_Store' 2>/dev/null | sort)
   done
-  # Config files.
   if [[ -d "$REPO/config" ]]; then
     local f
     for f in "${CONFIG_FILES[@]}"; do
@@ -102,7 +115,7 @@ list_live() {
     while IFS= read -r entry; do
       [[ -z "$entry" ]] && continue
       printf '%s/%s\n' "$b" "$(basename "$entry")"
-    done < <(find "$LIVE/$b" -mindepth 1 -maxdepth 1 \! -name '.DS_Store' 2>/dev/null)
+    done < <(find "$LIVE/$b" -mindepth 1 -maxdepth 1 \! -name '.DS_Store' 2>/dev/null | sort)
   done
   local f
   for f in "${CONFIG_FILES[@]}"; do
@@ -129,16 +142,135 @@ compare_pair() {
   if diff -rq "$rp" "$lp" >/dev/null 2>&1; then echo same; else echo differ; fi
 }
 
+# Content fingerprint for a file or directory. Returns:
+#   -             missing
+#   BROKEN:<tgt>  broken symlink
+#   <sha256>      content hash
+hash_path() {
+  python3 - "$1" <<'PY'
+import hashlib, os, sys
+path = sys.argv[1]
+
+if not os.path.exists(path) and not os.path.islink(path):
+    print("-")
+    raise SystemExit(0)
+
+if os.path.islink(path) and not os.path.exists(path):
+    print("BROKEN:" + os.readlink(path))
+    raise SystemExit(0)
+
+h = hashlib.sha256()
+
+def update_file(fp):
+    with open(fp, 'rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(chunk)
+
+if os.path.isfile(path):
+    h.update(b'FILE\0')
+    update_file(path)
+elif os.path.isdir(path):
+    h.update(b'DIR\0')
+    for root, dirs, files in os.walk(path, topdown=True, followlinks=True):
+        dirs[:] = sorted(d for d in dirs if d != '.DS_Store')
+        files = sorted(f for f in files if f != '.DS_Store')
+        rel_root = os.path.relpath(root, path)
+        h.update(("D " + rel_root + "\0").encode())
+        for name in files:
+            full = os.path.join(root, name)
+            rel = os.path.relpath(full, path)
+            h.update(("F " + rel + "\0").encode())
+            if os.path.islink(full) and not os.path.exists(full):
+                h.update(("BROKEN " + os.readlink(full) + "\0").encode())
+                continue
+            update_file(full)
+else:
+    h.update(("OTHER\0" + path).encode())
+
+print(h.hexdigest())
+PY
+}
+
+state_get() {
+  local logical="$1"
+  [[ -f "$STATE_FILE" ]] || return 1
+  awk -F '\t' -v key="$logical" '$1==key { print $2 "\t" $3; found=1; exit } END { if (!found) exit 1 }' "$STATE_FILE"
+}
+
+state_set() {
+  local logical="$1" repo_hash="$2" live_hash="$3"
+  mkdir -p "$STATE_DIR"
+  local tmp
+  tmp="$(mktemp)"
+  if [[ -f "$STATE_FILE" ]]; then
+    awk -F '\t' -v key="$logical" '$1!=key { print }' "$STATE_FILE" > "$tmp"
+  fi
+  printf '%s\t%s\t%s\n' "$logical" "$repo_hash" "$live_hash" >> "$tmp"
+  sort "$tmp" > "$STATE_FILE"
+  rm -f "$tmp"
+}
+
+state_delete() {
+  local logical="$1"
+  [[ -f "$STATE_FILE" ]] || return 0
+  local tmp
+  tmp="$(mktemp)"
+  awk -F '\t' -v key="$logical" '$1!=key { print }' "$STATE_FILE" > "$tmp"
+  mv "$tmp" "$STATE_FILE"
+}
+
 cmd_status() {
-  local tracked logical state rp lp
+  local logical state rp lp repo_hash live_hash baseline base_repo base_live repo_changed live_changed verdict
   echo "$(c_bold "Tracked items (repo ↔ live):")"
   while IFS= read -r logical; do
     IFS=$'\t' read -r rp lp < <(resolve "$logical")
     state="$(compare_pair "$rp" "$lp")"
+    repo_hash="$(hash_path "$rp")"
+    live_hash="$(hash_path "$lp")"
+    baseline="$(state_get "$logical" 2>/dev/null || true)"
+
+    verdict=""
+    if [[ "$state" == "same" ]]; then
+      if [[ -n "$baseline" ]]; then
+        IFS=$'\t' read -r base_repo base_live <<< "$baseline"
+        [[ "$repo_hash" != "$base_repo" ]] && repo_changed=1 || repo_changed=0
+        [[ "$live_hash" != "$base_live" ]] && live_changed=1 || live_changed=0
+        if (( repo_changed == 1 && live_changed == 0 )); then
+          verdict="sync: repo → live"
+        elif (( repo_changed == 0 && live_changed == 1 )); then
+          verdict="sync: live → repo"
+        elif (( repo_changed == 1 && live_changed == 1 )); then
+          verdict="sync: both changed, converged"
+        else
+          verdict="sync: already aligned"
+        fi
+      else
+        verdict="sync: already aligned"
+      fi
+      printf '  %s  %s  %s\n' "$(c_dim '=')" "$logical" "$(c_dim "($verdict)")"
+      continue
+    fi
+
+    if [[ -n "$baseline" ]]; then
+      IFS=$'\t' read -r base_repo base_live <<< "$baseline"
+      [[ "$repo_hash" != "$base_repo" ]] && repo_changed=1 || repo_changed=0
+      [[ "$live_hash" != "$base_live" ]] && live_changed=1 || live_changed=0
+      if (( repo_changed == 1 && live_changed == 0 )); then
+        verdict="sync would push repo → live"
+      elif (( repo_changed == 0 && live_changed == 1 )); then
+        verdict="sync would pull live → repo"
+      elif (( repo_changed == 1 && live_changed == 1 )); then
+        verdict="sync would prompt (both changed)"
+      else
+        verdict="sync would prompt"
+      fi
+    else
+      verdict="sync would prompt (no baseline)"
+    fi
+
     case "$state" in
-      same)        printf '  %s  %s\n' "$(c_dim '=')" "$logical" ;;
-      differ)      printf '  %s  %s\n' "$(c_yel '~')" "$logical" ;;
-      only-repo)   printf '  %s  %s  %s\n' "$(c_red '<')" "$logical" "$(c_dim '(missing live — push to install)')" ;;
+      differ)      printf '  %s  %s  %s\n' "$(c_yel '~')" "$logical" "$(c_dim "($verdict)")" ;;
+      only-repo)   printf '  %s  %s  %s\n' "$(c_red '<')" "$logical" "$(c_dim '(missing live — sync will reinstall from repo)')" ;;
       only-live)   printf '  %s  %s  %s\n' "$(c_red '>')" "$logical" "$(c_dim '(missing repo — should not happen)')" ;;
       broken-repo) printf '  %s  %s  %s\n' "$(c_red '!')" "$logical" "$(c_dim '(broken symlink in repo — pi-sync rm + add to repair)')" ;;
     esac
@@ -165,29 +297,191 @@ cmd_status() {
 copy_replace() {
   local src="$1" dst="$2"
   mkdir -p "$(dirname "$dst")"
-  # Resolve src through any leading symlink so -d test reflects the target.
   local src_real="$src"
   if [[ -L "$src" ]]; then
     src_real="$(cd "$(dirname "$src")" && cd "$(readlink "$src")" 2>/dev/null && pwd)/" || src_real="$src"
-    # If readlink target is relative and resolves, src_real ends with /.
     src_real="${src_real%/}"
     [[ -z "$src_real" ]] && src_real="$src"
   fi
   if [[ -d "$src_real" ]]; then
     rm -rf "$dst"
-    # -RL follows symlinks so we copy real files, not link nodes.
     cp -RL "$src" "$dst"
   else
-    # -L for files too: if src is a symlink to a file, copy the target.
     rm -f "$dst"
     cp -L -p "$src" "$dst"
   fi
 }
 
-cmd_pull() {
-  local target="${1:-}" logical rp lp
+force_repo_to_live() {
+  local logical="$1" rp="$2" lp="$3"
+  copy_replace "$rp" "$lp"
+  local h
+  h="$(hash_path "$rp")"
+  state_set "$logical" "$h" "$h"
+  echo "  $(c_grn 'sync') $logical $(c_dim '(repo → live)')"
+}
+
+force_live_to_repo() {
+  local logical="$1" rp="$2" lp="$3"
+  copy_replace "$lp" "$rp"
+  local h
+  h="$(hash_path "$lp")"
+  state_set "$logical" "$h" "$h"
+  echo "  $(c_grn 'sync') $logical $(c_dim '(live → repo)')"
+}
+
+prompt_conflict() {
+  local logical="$1" rp="$2" lp="$3" reason="$4" repo_hash="$5" live_hash="$6" base_repo="${7:-}" base_live="${8:-}"
+
+  echo
+  echo "$(c_bold "Conflict: $logical")"
+  echo "  Reason: $reason"
+  echo "  Repo: $rp"
+  echo "  Live: $lp"
+  echo "  Repo hash: $(short_hash "$repo_hash")"
+  echo "  Live hash: $(short_hash "$live_hash")"
+  if [[ -n "$base_repo" || -n "$base_live" ]]; then
+    echo "  Last synced repo hash: $(short_hash "$base_repo")"
+    echo "  Last synced live hash: $(short_hash "$base_live")"
+  else
+    echo "  Last synced state: $(c_dim 'none (first-run ambiguity)')"
+  fi
+  echo
+  echo "Advice:"
+  echo "  - Choose $(c_bold 'repo') if you intentionally edited the tracked copy in this repo and want live to match it."
+  echo "  - Choose $(c_bold 'live') if Pi/live editing is the source of truth and the repo should absorb those changes."
+  echo "  - Choose $(c_bold 'diff') if you want to inspect exact changes before deciding."
+  echo "  - Choose $(c_bold 'skip') to leave this item alone for now; it will ask again next sync."
+  echo "  - Choose $(c_bold 'abort') to stop the whole sync immediately."
+
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    echo
+    echo "Non-interactive session: cannot prompt. Re-run in a terminal and use:"
+    echo "  pi-sync sync ${logical}"
+    return 20
+  fi
+
+  local answer
+  while true; do
+    echo
+    printf 'Choose [r]epo / [l]ive / [d]iff / [s]kip / [a]bort: '
+    read -r answer
+    case "$answer" in
+      r|R|repo|REPO)
+        force_repo_to_live "$logical" "$rp" "$lp"
+        return 0
+        ;;
+      l|L|live|LIVE)
+        force_live_to_repo "$logical" "$rp" "$lp"
+        return 0
+        ;;
+      d|D|diff|DIFF)
+        echo
+        echo "$(c_bold "=== $logical ===")"
+        diff -ruN "$rp" "$lp" || true
+        ;;
+      s|S|skip|SKIP)
+        echo "  $(c_yel 'skip') $logical"
+        return 10
+        ;;
+      a|A|abort|ABORT|q|Q|quit|QUIT)
+        echo "  $(c_red 'abort') sync stopped"
+        return 20
+        ;;
+      *)
+        echo "Please answer with: r, l, d, s, or a"
+        ;;
+    esac
+  done
+}
+
+cmd_sync() {
+  local target="${1:-}" logical rp lp repo_hash live_hash state base_repo base_live
+  local repo_changed live_changed matched=0 rc=0
+
   while IFS= read -r logical; do
     [[ -n "$target" && "$logical" != "$target" ]] && continue
+    matched=1
+    IFS=$'\t' read -r rp lp < <(resolve "$logical")
+    repo_hash="$(hash_path "$rp")"
+    live_hash="$(hash_path "$lp")"
+
+    # Tracked path missing live copy: reinstall from repo automatically.
+    if [[ "$repo_hash" != "-" && "$repo_hash" != BROKEN:* && "$live_hash" == "-" ]]; then
+      force_repo_to_live "$logical" "$rp" "$lp"
+      continue
+    fi
+
+    # Repo missing for a tracked item is unexpected; ask.
+    if [[ "$repo_hash" == "-" || "$repo_hash" == BROKEN:* ]]; then
+      prompt_conflict "$logical" "$rp" "$lp" "tracked repo copy is missing or broken" "$repo_hash" "$live_hash"
+      rc=$?
+      case "$rc" in
+        0|10) ;; 20) return 20 ;; *) return "$rc" ;;
+      esac
+      continue
+    fi
+
+    # Already identical: seed or refresh baseline silently.
+    if [[ "$repo_hash" == "$live_hash" ]]; then
+      state_set "$logical" "$repo_hash" "$live_hash"
+      echo "  $(c_dim '=   ') $logical"
+      continue
+    fi
+
+    state="$(state_get "$logical" 2>/dev/null || true)"
+
+    # No baseline and content differs: first-run ambiguity.
+    if [[ -z "$state" ]]; then
+      prompt_conflict "$logical" "$rp" "$lp" "repo and live already differ, but no baseline exists yet" "$repo_hash" "$live_hash"
+      rc=$?
+      case "$rc" in
+        0|10) ;; 20) return 20 ;; *) return "$rc" ;;
+      esac
+      continue
+    fi
+
+    IFS=$'\t' read -r base_repo base_live <<< "$state"
+    repo_changed=0
+    live_changed=0
+    [[ "$repo_hash" != "$base_repo" ]] && repo_changed=1
+    [[ "$live_hash" != "$base_live" ]] && live_changed=1
+
+    if (( repo_changed == 1 && live_changed == 0 )); then
+      force_repo_to_live "$logical" "$rp" "$lp"
+    elif (( repo_changed == 0 && live_changed == 1 )); then
+      force_live_to_repo "$logical" "$rp" "$lp"
+    elif (( repo_changed == 1 && live_changed == 1 )); then
+      if [[ "$repo_hash" == "$live_hash" ]]; then
+        state_set "$logical" "$repo_hash" "$live_hash"
+        echo "  $(c_dim '=   ') $logical $(c_dim '(both changed, converged)')"
+      else
+        prompt_conflict "$logical" "$rp" "$lp" "both repo and live changed since the last sync" "$repo_hash" "$live_hash" "$base_repo" "$base_live"
+        rc=$?
+        case "$rc" in
+          0|10) ;; 20) return 20 ;; *) return "$rc" ;;
+        esac
+      fi
+    else
+      prompt_conflict "$logical" "$rp" "$lp" "baseline says neither side changed, but repo/live still differ" "$repo_hash" "$live_hash" "$base_repo" "$base_live"
+      rc=$?
+      case "$rc" in
+        0|10) ;; 20) return 20 ;; *) return "$rc" ;;
+      esac
+    fi
+  done < <(list_tracked)
+
+  if (( matched == 0 )) && [[ -n "$target" ]]; then
+    echo "ERR: not tracked: $target" >&2
+    return 2
+  fi
+}
+
+cmd_pull() {
+  local target="${1:-}" logical rp lp matched=0
+  while IFS= read -r logical; do
+    [[ -n "$target" && "$logical" != "$target" ]] && continue
+    matched=1
     IFS=$'\t' read -r rp lp < <(resolve "$logical")
     if [[ ! -e "$lp" ]]; then
       echo "  $(c_yel 'skip') $logical $(c_dim '(no live copy)')"
@@ -197,15 +491,23 @@ cmd_pull() {
       echo "  $(c_dim '=   ') $logical"
     else
       copy_replace "$lp" "$rp"
+      local h
+      h="$(hash_path "$rp")"
+      state_set "$logical" "$h" "$h"
       echo "  $(c_grn 'pull') $logical"
     fi
   done < <(list_tracked)
+  if (( matched == 0 )) && [[ -n "$target" ]]; then
+    echo "ERR: not tracked: $target" >&2
+    return 2
+  fi
 }
 
 cmd_push() {
-  local target="${1:-}" logical rp lp
+  local target="${1:-}" logical rp lp matched=0
   while IFS= read -r logical; do
     [[ -n "$target" && "$logical" != "$target" ]] && continue
+    matched=1
     IFS=$'\t' read -r rp lp < <(resolve "$logical")
     if [[ ! -e "$rp" ]]; then
       echo "  $(c_yel 'skip') $logical $(c_dim '(no repo copy)')"
@@ -215,15 +517,23 @@ cmd_push() {
       echo "  $(c_dim '=   ') $logical"
     else
       copy_replace "$rp" "$lp"
+      local h
+      h="$(hash_path "$rp")"
+      state_set "$logical" "$h" "$h"
       echo "  $(c_grn 'push') $logical"
     fi
   done < <(list_tracked)
+  if (( matched == 0 )) && [[ -n "$target" ]]; then
+    echo "ERR: not tracked: $target" >&2
+    return 2
+  fi
 }
 
 cmd_diff() {
-  local target="${1:-}" logical rp lp
+  local target="${1:-}" logical rp lp matched=0
   while IFS= read -r logical; do
     [[ -n "$target" && "$logical" != "$target" ]] && continue
+    matched=1
     IFS=$'\t' read -r rp lp < <(resolve "$logical")
     if [[ ! -e "$rp" || ! -e "$lp" ]]; then continue; fi
     if ! diff -rq "$rp" "$lp" >/dev/null 2>&1; then
@@ -231,6 +541,38 @@ cmd_diff() {
       diff -ruN "$rp" "$lp" || true
     fi
   done < <(list_tracked)
+  if (( matched == 0 )) && [[ -n "$target" ]]; then
+    echo "ERR: not tracked: $target" >&2
+    return 2
+  fi
+}
+
+cmd_resolve() {
+  local logical="${1:-}"
+  local choice="${2:-}"
+  local rp lp
+
+  if [[ -z "$logical" || -z "$choice" ]]; then
+    echo "usage: pi-sync resolve <logical-path> --repo|--live" >&2
+    return 2
+  fi
+
+  IFS=$'\t' read -r rp lp < <(resolve "$logical") || return 2
+
+  case "$choice" in
+    --repo)
+      [[ -e "$rp" ]] || { echo "ERR: repo copy missing: $rp" >&2; return 1; }
+      force_repo_to_live "$logical" "$rp" "$lp"
+      ;;
+    --live)
+      [[ -e "$lp" ]] || { echo "ERR: live copy missing: $lp" >&2; return 1; }
+      force_live_to_repo "$logical" "$rp" "$lp"
+      ;;
+    *)
+      echo "usage: pi-sync resolve <logical-path> --repo|--live" >&2
+      return 2
+      ;;
+  esac
 }
 
 # Convert a live path (absolute or under ~/.pi/agent/) into a logical path.
@@ -240,12 +582,10 @@ livepath_to_logical() {
   case "$abs" in
     "$LIVE"/skills/*|"$LIVE"/extensions/*|"$LIVE"/prompts/*|"$LIVE"/themes/*)
       local rest="${abs#$LIVE/}"
-      # trim to first two segments (bucket + name)
       printf '%s/%s\n' "${rest%%/*}" "$(echo "$rest" | cut -d/ -f2)"
       ;;
     "$LIVE"/*)
       local f="${abs#$LIVE/}"
-      # only allow known config files
       local known
       for known in "${CONFIG_FILES[@]}"; do
         if [[ "$f" == "$known" ]]; then
@@ -265,11 +605,13 @@ livepath_to_logical() {
 
 cmd_add() {
   local raw="${1:?usage: pi-sync add <live-path>}"
-  local logical rp lp
+  local logical rp lp h
   logical="$(livepath_to_logical "$raw")"
   IFS=$'\t' read -r rp lp < <(resolve "$logical")
   [[ -e "$lp" ]] || { echo "ERR: live path missing: $lp" >&2; exit 1; }
   copy_replace "$lp" "$rp"
+  h="$(hash_path "$rp")"
+  state_set "$logical" "$h" "$h"
   echo "  $(c_grn 'add ') $logical"
 }
 
@@ -279,6 +621,7 @@ cmd_rm() {
   IFS=$'\t' read -r rp lp < <(resolve "$logical")
   [[ -e "$rp" ]] || { echo "ERR: not tracked: $logical" >&2; exit 1; }
   rm -rf "$rp"
+  state_delete "$logical"
   echo "  $(c_red 'rm  ') $logical $(c_dim '(repo only; live untouched)')"
 }
 
@@ -290,12 +633,14 @@ main() {
   local cmd="${1:-status}"
   shift || true
   case "$cmd" in
-    status)        cmd_status "$@" ;;
-    pull)          cmd_pull   "$@" ;;
-    push)          cmd_push   "$@" ;;
-    diff)          cmd_diff   "$@" ;;
-    add)           cmd_add    "$@" ;;
-    rm)            cmd_rm     "$@" ;;
+    status)         cmd_status  "$@" ;;
+    sync)           cmd_sync    "$@" ;;
+    resolve)        cmd_resolve "$@" ;;
+    diff)           cmd_diff    "$@" ;;
+    add)            cmd_add     "$@" ;;
+    rm)             cmd_rm      "$@" ;;
+    pull)           cmd_pull    "$@" ;;
+    push)           cmd_push    "$@" ;;
     -h|--help|help) usage ;;
     *) echo "unknown command: $cmd" >&2; usage; exit 2 ;;
   esac

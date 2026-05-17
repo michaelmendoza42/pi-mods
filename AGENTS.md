@@ -9,7 +9,7 @@
 
 - **Language:** TypeScript (ESM, `"type": "module"`) + Bash
 - **Runtime:** Node.js (via pi's bundled environment)
-- **Pi version:** peer `@mariozechner/pi-coding-agent >=0.56.1`
+- **Pi version:** peer `@earendil-works/pi-coding-agent >=0.56.1` (rebranded from `@mariozechner/`; old namespace breaks at runtime)
 - **Key packages:**
   - `@ifi/pi-plan-fork` v0.5.1 — planning mode extension (local fork of `pi-plan`)
   - `@ifi/pi-mission-gate` v0.1.0 — blocks mission approvals until review-plan runs
@@ -41,10 +41,13 @@ pi-mods/
 │   ├── prompts/         # Prompt templates → ~/.pi/agent/prompts/
 │   │   └── taste-it.md
 │   ├── skills/          # Custom skill overrides → ~/.pi/agent/skills/
+│   │   ├── cleanup-help/
 │   │   ├── finish-up/
 │   │   ├── pi/
 │   │   ├── review-plan/
 │   │   └── troubleshoot-iterate/
+│   ├── test-utils/      # Shared package-local test helpers (Vitest harnesses, mocks)
+│   │   └── extension-runtime-harness.js
 │   └── themes/          # Pi TUI themes → ~/.pi/agent/themes/
 │       ├── pi-blue-terminal.json
 │       └── pi-vaporwave-black-gray.json
@@ -58,7 +61,6 @@ pi-mods/
 └── .pi/
     ├── agents/supervisor.md
     ├── auto-complexity-routes.jsonl
-    ├── extensions/mission-review-gate.ts
     └── taskplane.json
 ```
 
@@ -74,9 +76,27 @@ pi-mods/
 | Stop tracking | `bin/pi-sync rm <logical-path>` |
 | Show diff | `bin/pi-sync diff [logical-path]` |
 | Force resolve conflict | `bin/pi-sync resolve <path> --repo\|--live` |
-| Install pi-plan package | `cd pi-customizations/packages/pi-plan && node install.mjs` |
+| Show active package sources | `jq '.packages' ~/.pi/agent/settings.json` |
+| Install upstream pi-plan package | `cd pi-customizations/packages/pi-plan && node install.mjs` |
+| Test local pi-plan fork | `cd pi-customizations/packages/pi-plan && npm test` |
+| Install pi-mission package explicitly | `pi install ./pi-customizations/packages/pi-mission` |
 
 No build, test, or lint commands — this repo has no test runner configured at the root.
+
+## Package source of truth / precedence
+
+When a pi feature comes from a package, there may be multiple copies on disk at once:
+
+1. the repo source-of-truth under `pi-customizations/packages/<name>/`
+2. the live package wiring in `~/.pi/agent/settings.json` → `packages[]`
+3. upstream or previously installed copies under global `node_modules` / pi package locations
+
+Debugging rule: **treat `~/.pi/agent/settings.json` as the authority for what pi actually loads.**
+
+- If `packages[]` contains an absolute local path like `/Users/michael/Projects/Code/pi-mods/pi-customizations/packages/pi-plan`, pi is loading the repo copy directly.
+- In that case, editing `~/.nvm/.../node_modules/@ifi/pi-plan` will not affect the live behavior.
+- `pi-sync` does **not** track `settings.json`, so package activation/source selection is a separate check from normal sync status.
+- For this setup, check local-path packages first — especially `pi-plan/` and `pi-mission/` — before assuming the npm package is active.
 
 ## Conventions
 
@@ -99,6 +119,7 @@ No build, test, or lint commands — this repo has no test runner configured at 
 | `pi-customizations/config/auto-complexity.json` | Auto-complexity tuning history and current overlay state |
 | `pi-customizations/packages/pi-plan/` | Planning-mode fork with its own `package.json` and tests |
 | `pi-customizations/packages/pi-mission/` | Mission approval gate package |
+| `pi-customizations/test-utils/extension-runtime-harness.js` | Shared local test harness for extension event/tool tests |
 | `.pi-sync/state.tsv` | Sync baseline — do not edit manually |
 
 ## What to Avoid
@@ -112,8 +133,8 @@ No build, test, or lint commands — this repo has no test runner configured at 
 ## Notes
 
 - **Two AGENTS.md files:** `AGENTS.md` (this file, project-level) and `pi-customizations/config/AGENTS.md` (user-wide pi instructions synced to `~/.pi/agent/AGENTS.md`). They are different things.
-- **CodexMax provider:** `models.json` registers a custom OpenAI-compatible endpoint at `api.codexmaxxing.baby` with GPT-5.x models (all free-tier, 400k context). Used via auto-complexity routing.
+- **Custom provider slot:** `pi-customizations/config/models.json` can register extra providers when needed; it is currently empty.
 - **Auto-complexity:** Routing tiers are `simple → gpt-5.4-mini`, `moderate → gpt-5.3-codex`, `complex → gpt-5.4`. Tuning history is preserved in `auto-complexity.json`.
 - **Superset integration:** `superset-hooks.ts` is a no-op outside Superset; detects via `SUPERSET_TERMINAL_ID / SUPERSET_TAB_ID / SUPERSET_PANE_ID` env vars.
 - **Sound extension:** requires MP3 files in `~/.claude/sounds/` — silently no-ops if directory is missing.
-- **pi-plan fork:** sourced from `github.com/ifiokjr/oh-pi`. Has its own test suite under `tests/` using Vitest (inferred from test file patterns).
+- **pi-plan fork:** sourced from `github.com/ifiokjr/oh-pi`. Has its own package-local Vitest suite under `tests/`; run it from `pi-customizations/packages/pi-plan/` with `npm test`.

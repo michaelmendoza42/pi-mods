@@ -1,6 +1,6 @@
 # Glossary
 
-Last edited: 2026-05-04
+Last edited: 2026-05-16
 
 Purpose: shared vocabulary for load-bearing agent, workflow, and tool concepts that benefit from stable human↔agent language.
 
@@ -16,3 +16,15 @@ How to use:
 - **Meaning:** short plain-language definition
 - **Aliases:** optional plain-English / agent-lingo mapping
 - **Notes:** optional constraints or usage guidance
+
+### Discuss mode
+- **Where:** `extensions/discuss-mode.ts`, live slash commands `/discuss` and `/end`
+- **Meaning:** a conversational workshop state where Pi stops doing tool-backed execution and instead stays in collaborative brainstorming mode until the user ends it.
+- **Aliases:** workshop mode, spitball mode, idea jam
+- **Notes:** `/end` exits the mode and posts a structured summary separating decisions from unresolved options.
+
+### Active package source
+- **Where:** `~/.pi/agent/settings.json` → `packages[]`, plus `pi-customizations/packages/`
+- **Meaning:** the package Pi actually loads is the one referenced by the live `packages[]` list, not whichever copy also happens to exist in global `node_modules`.
+- **Aliases:** active package, live package, source-of-truth package
+- **Notes:** `pi-sync` does not track `settings.json`, so package-source debugging starts with the live settings file before patching any package copy.

@@ -11,6 +11,12 @@ silently create a likely-wrong file.
 Before adding or editing anything, you must read the relevant documentation,
 instructions, and local project context first.
 
+## Live Pi customization workflow
+
+When asked to make Pi-harness changes that affect tracked Pi customizations,
+edit the source-of-truth in the `pi-mods` repo first, then sync or push the
+result live with `bin/pi-sync`.
+
 ## New project setup
 
 When setting up a new project or repository scaffold, use
