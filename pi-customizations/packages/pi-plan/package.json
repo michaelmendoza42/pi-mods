@@ -24,6 +24,9 @@
 	"bin": {
 		"pi-plan": "install.mjs"
 	},
+	"scripts": {
+		"test": "vitest run"
+	},
 	"files": [
 		"*.ts",
 		"*.mjs",
@@ -38,11 +41,14 @@
 		"@ifi/pi-shared-qna": "0.5.1"
 	},
 	"peerDependencies": {
-		"@mariozechner/pi-agent-core": ">=0.56.1",
-		"@mariozechner/pi-ai": ">=0.56.1",
-		"@mariozechner/pi-coding-agent": ">=0.56.1",
-		"@mariozechner/pi-tui": ">=0.56.1",
+		"@earendil-works/pi-agent-core": ">=0.56.1",
+		"@earendil-works/pi-ai": ">=0.56.1",
+		"@earendil-works/pi-coding-agent": ">=0.56.1",
+		"@earendil-works/pi-tui": ">=0.56.1",
 		"@sinclair/typebox": "*"
+	},
+	"devDependencies": {
+		"vitest": "^3.2.4"
 	},
 	"pi": {
 		"extensions": [

@@ -1,7 +1,9 @@
-import { getAgentDir } from "@mariozechner/pi-coding-agent";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+
+import type { RequestUserInputResponse } from "./types";
+import { formatInterviewContextPreamble } from "./interview-startup";
 
 const PLAN_MODE_PROMPT_FILENAME = "PLAN.prompt.md";
 
@@ -26,6 +28,7 @@ async function readNonEmptyFile(filePath: string): Promise<string | null> {
 export async function loadPlanModePrompt(options?: {
 	agentDirPath?: string;
 	bundledPromptPath?: string;
+	interviewResponse?: RequestUserInputResponse;
 }): Promise<string> {
 	const agentDirPath = options?.agentDirPath ?? getAgentDir();
 	const bundledPromptPath = options?.bundledPromptPath ?? getBundledPromptPath();
@@ -38,7 +41,15 @@ export async function loadPlanModePrompt(options?: {
 
 	const bundledPrompt = await readNonEmptyFile(bundledPromptPath);
 	if (bundledPrompt) {
-		return bundledPrompt;
+		let finalPrompt = bundledPrompt;
+
+		// Inject interview context if available
+		if (options?.interviewResponse) {
+			const contextPreamble = formatInterviewContextPreamble(options.interviewResponse);
+			finalPrompt = contextPreamble + "\n" + finalPrompt;
+		}
+
+		return finalPrompt;
 	}
 
 	throw new Error(`Plan mode prompt is missing or empty: ${bundledPromptPath}`);

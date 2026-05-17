@@ -1,7 +1,7 @@
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@mariozechner/pi-coding-agent", () => ({
+vi.mock("@earendil-works/pi-coding-agent", () => ({
 	BorderedLoader: class BorderedLoader {
 		onAbort?: () => void;
 	},
@@ -81,7 +81,7 @@ function createContext(overrides: Record<string, unknown> = {}) {
 		navigateTree: vi.fn(async () => ({ cancelled: false })),
 		ui: {
 			confirm: vi.fn(async () => true),
-			custom: vi.fn(async () => ({ cancelled: false })),
+			custom: vi.fn(async () => null),
 			getEditorText: vi.fn(() => ""),
 			notify: vi.fn(),
 			select: vi.fn(() => undefined),
@@ -229,20 +229,18 @@ describe("plan flow branches", () => {
 		});
 	});
 
-	it("cancels UI activation before choosing a plan branch", async () => {
+	it("starts fresh planning without a startup interview", async () => {
 		const stateManager = createStateManager({
 			version: 1,
 			active: false,
 			planFilePath: "/plans/session.plan.md",
 		});
 		const { handler } = createRegisteredBindings(stateManager);
-		const notifications: Array<{ message: string; level: string }> = [];
+		const custom = vi.fn(async () => ({ responses: [] }));
 		const ctx = createContext({
 			ui: {
-				notify: (message: string, level: string) => {
-					notifications.push({ message, level });
-				},
-				select: () => undefined,
+				custom,
+				select: () => "Current branch",
 			},
 			sessionManager: {
 				getLeafId: () => "assistant-leaf",
@@ -251,29 +249,24 @@ describe("plan flow branches", () => {
 
 		await handler("", ctx);
 
-		expect(notifications).toContainEqual({
-			message: "Plan mode activation cancelled.",
-			level: "info",
+		expect(custom).not.toHaveBeenCalled();
+		expect(stateManager.startPlanMode).toHaveBeenCalledWith(ctx, {
+			originLeafId: "assistant-leaf",
+			planFilePath: "/plans/session.plan.md",
 		});
-		expect(stateManager.startPlanMode).not.toHaveBeenCalled();
 	});
 
-	it("stops empty-branch activation when creating the planning branch is cancelled", async () => {
+	it("starts fresh planning without prompting for a branch choice", async () => {
 		const stateManager = createStateManager({
 			version: 1,
 			active: false,
 			planFilePath: "/plans/session.plan.md",
 		});
 		const { handler } = createRegisteredBindings(stateManager);
-		const notifications: Array<{ message: string; level: string }> = [];
-		const navigateTree = vi.fn(async () => ({ cancelled: true }));
+		const select = vi.fn();
 		const ctx = createContext({
-			navigateTree,
 			ui: {
-				notify: (message: string, level: string) => {
-					notifications.push({ message, level });
-				},
-				select: () => "Empty branch",
+				select,
 			},
 			sessionManager: {
 				getLeafId: () => "assistant-leaf",
@@ -282,15 +275,11 @@ describe("plan flow branches", () => {
 
 		await handler("", ctx);
 
-		expect(navigateTree).toHaveBeenCalledWith("user-1", {
-			summarize: false,
-			label: "plan",
+		expect(select).not.toHaveBeenCalled();
+		expect(stateManager.startPlanMode).toHaveBeenCalledWith(ctx, {
+			originLeafId: "assistant-leaf",
+			planFilePath: "/plans/session.plan.md",
 		});
-		expect(notifications).toContainEqual({
-			message: "Plan mode activation cancelled.",
-			level: "info",
-		});
-		expect(stateManager.startPlanMode).not.toHaveBeenCalled();
 	});
 
 	it("moves an existing plan to a requested path before continuing planning", async () => {

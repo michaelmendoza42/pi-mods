@@ -43,13 +43,41 @@ Plan mode ended.
 Plan saved to: /home/user/projects/app/session-abc.plan.md
 ```
 
-## Installation
+## Installation / source-of-truth notes
+
+### Michael's live setup
+
+For the live customized setup on this machine, pi is expected to load this fork
+**directly from the repo path** via `~/.pi/agent/settings.json`:
+
+```json
+"/Users/michael/Projects/Code/pi-mods/pi-customizations/packages/pi-plan"
+```
+
+When that path is present in `packages[]`, this directory is the active source
+of truth. Edit it here, then `/reload` pi.
+
+### Upstream / explicit install
 
 ```bash
 pi install /Users/michael/Projects/Code/pi-mods/pi-customizations/packages/pi-plan
 ```
 
-> Installed by default with `npx @ifi/oh-pi`.
+`node install.mjs` is different: it installs the upstream registry package
+`npm:@ifi/pi-plan` for comparison or non-local setups.
+
+> It is possible to have both the upstream package and this local fork on disk
+> at the same time. When debugging `/plan`, check `~/.pi/agent/settings.json`
+> first to see which one pi is actually loading.
+
+## Testing
+
+```bash
+npm install
+npm test
+```
+
+Run those from `pi-customizations/packages/pi-plan/`.
 
 ## Commands
 
@@ -89,6 +117,8 @@ When plan mode ends, these tools disappear.
 
 The default plan-mode prompt lives at `packages/plan/prompts/PLAN.prompt.md`. Override it globally by creating `~/.pi/agent/PLAN.prompt.md`. If the override file is missing or blank, the bundled prompt is used.
 
+This fork now enters plan mode without a startup intake. The intended flow is: take the user's initial planning spiel, inspect the repo/project to understand the gist, reflect back current understanding, and only then ask targeted clarifying questions when they would materially change the plan.
+
 ## Plan file management
 
 - Default plan file: replaces the session extension with `.plan.md` in the session directory
@@ -98,4 +128,5 @@ The default plan-mode prompt lives at `packages/plan/prompts/PLAN.prompt.md`. Ov
 ## Notes
 
 - Ships raw TypeScript — no build step needed
+- The local package name is `@ifi/pi-plan-fork`, but `install.mjs` targets upstream `npm:@ifi/pi-plan`; the live repo-path setup bypasses that naming difference by loading this directory directly.
 - Plan mode does not automatically trigger implementation — it's for thinking, not coding

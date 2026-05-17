@@ -1,6 +1,6 @@
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-import { BorderedLoader } from "@mariozechner/pi-coding-agent";
+import { BorderedLoader } from "@earendil-works/pi-coding-agent";
 import path from "node:path";
 
 import type { PlanModeState } from "./types";
@@ -19,7 +19,6 @@ import { getFirstUserMessageId, hasEntryInSession } from "./state";
 import {
 	buildImplementationPrefill,
 	PLAN_MODE_END_OPTIONS,
-	PLAN_MODE_START_OPTIONS,
 	PLAN_MODE_SUMMARY_PROMPT,
 } from "./utils";
 
@@ -31,6 +30,7 @@ interface PlanModeStateManager {
 		options: {
 			originLeafId?: string;
 			planFilePath: string;
+			startupInterviewResponse?: RequestUserInputResponse;
 		},
 	) => void;
 }
@@ -319,11 +319,6 @@ async function endPlanMode(
 	await exitPlanMode(ctx, stateManager, wantsSummary, onPlanModeExited);
 }
 
-function canOfferEmptyBranchStart(ctx: ExtensionContext, originLeafId: string | undefined): boolean {
-	const firstUserMessageId = getFirstUserMessageId(ctx);
-	return Boolean(originLeafId && firstUserMessageId && firstUserMessageId !== originLeafId);
-}
-
 async function waitForIdleInShortcutContext(ctx: ExtensionContext): Promise<void> {
 	while (!ctx.isIdle()) {
 		await new Promise<void>((resolve) => {
@@ -488,7 +483,10 @@ export function registerPlanModeCommand(
 		}
 
 		const originLeafId = ctx.sessionManager.getLeafId();
-		const canStartFromEmptyBranch = canOfferEmptyBranchStart(ctx, originLeafId);
+		const firstUserMessageId = getFirstUserMessageId(ctx);
+		const canStartFromEmptyBranch = Boolean(
+			originLeafId && firstUserMessageId && firstUserMessageId !== originLeafId,
+		);
 		const currentState = dependencies.stateManager.getState();
 		const sessionPlanFilePath = resolveActivePlanFilePath(ctx, currentState.planFilePath);
 		const existingSessionPlanText = (await readPlanFile(sessionPlanFilePath))?.trim();
@@ -497,36 +495,6 @@ export function registerPlanModeCommand(
 
 		type StartIntent = "continue" | "empty-branch" | "current-branch";
 		let startIntent: StartIntent = existingSessionPlanText ? "continue" : "current-branch";
-
-		if (ctx.hasUI) {
-			if (existingSessionPlanText) {
-				const continueOption = "Continue planning";
-				const startFreshOption = "Start fresh";
-				const choices = canStartFromEmptyBranch
-					? [continueOption, ...PLAN_MODE_START_OPTIONS]
-					: [continueOption, startFreshOption];
-				const choice = await ctx.ui.select(`Start planning:\nPlan file: ${sessionPlanFilePath}`, choices);
-				if (choice === undefined) {
-					ctx.ui.notify("Plan mode activation cancelled.", "info");
-					return;
-				}
-				if (choice === continueOption) {
-					startIntent = "continue";
-				} else if (choice === PLAN_MODE_START_OPTIONS[0]) {
-					startIntent = "empty-branch";
-				} else {
-					startIntent = "current-branch";
-				}
-			} else if (canStartFromEmptyBranch) {
-				const choice = await ctx.ui.select("Start planning in:", [...PLAN_MODE_START_OPTIONS]);
-				if (choice === undefined) {
-					ctx.ui.notify("Plan mode activation cancelled.", "info");
-					return;
-				}
-				startIntent = choice === PLAN_MODE_START_OPTIONS[0] ? "empty-branch" : "current-branch";
-			}
-		}
-
 		if (startIntent === "continue") {
 			const resumedSavedPlanningBranch = await navigateToSavedPlanningBranch(ctx, {
 				cancelMessage: "Plan mode activation cancelled.",

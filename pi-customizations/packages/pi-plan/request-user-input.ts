@@ -1,6 +1,6 @@
 import type { QnAResponse, QnAResult } from "@ifi/pi-shared-qna";
-import type { AgentToolResult } from "@mariozechner/pi-agent-core";
-import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
+import type { AgentToolResult } from "@earendil-works/pi-agent-core";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import { QnATuiComponent, requirePiTuiModule } from "@ifi/pi-shared-qna";
 
@@ -127,14 +127,15 @@ export function buildRequestUserInputSummary(details: RequestUserInputDetails): 
 	return lines.join("\n");
 }
 
-async function collectRequestUserInputAnswers(
+export async function promptForNormalizedRequestUserInputQuestions(
 	ctx: ExtensionContext,
 	questions: NormalizedRequestUserInputQuestion[],
+	title: string = "Questions",
 ): Promise<RequestUserInputResponse | null> {
 	const result = await ctx.ui.custom<QnAResult | null>(
 		(tui, theme, _kb, done) =>
 			new QnATuiComponent(questions, tui, done, {
-				title: "Questions",
+				title,
 				questionSummaryLabel: (question) => question.header?.trim() || question.question,
 				accentColor: (text) => theme.fg("accent", text),
 				successColor: (text) => theme.fg("success", text),
@@ -195,7 +196,7 @@ export function registerRequestUserInputTool(
 				};
 			}
 
-			const response = await collectRequestUserInputAnswers(ctx, normalized.questions);
+			const response = await promptForNormalizedRequestUserInputQuestions(ctx, normalized.questions);
 			if (!response) {
 				return {
 					isError: true,

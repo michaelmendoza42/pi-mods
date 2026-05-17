@@ -61,6 +61,28 @@ describe("loadPlanModePrompt", () => {
 		expect(prompt).toBe("bundled prompt");
 	});
 
+	test("prepends startup interview context when available", async () => {
+		const paths = await createPromptPaths();
+		await writeFile(paths.bundledPromptPath, "bundled prompt\n", "utf8");
+
+		const prompt = await loadPlanModePrompt({
+			...paths,
+			interviewResponse: {
+				answers: {
+					work_type: { answers: ["Refactor"] },
+					scope_risk: { answers: ["Breaking Changes", "user_note: avoid API churn"] },
+					success_measure: { answers: ["Backwards Compatible"] },
+				},
+			},
+		});
+
+		expect(prompt).toContain("## Planning Context from Startup Interview");
+		expect(prompt).toContain("**Work Type**: Refactor");
+		expect(prompt).toContain("**Scope & Risk**: Breaking Changes — avoid API churn");
+		expect(prompt).toContain("**Success Measure**: Backwards Compatible");
+		expect(prompt).toContain("bundled prompt");
+	});
+
 	test("bundled prompt tells the model to put the goal at the top of the plan", async () => {
 		const paths = await createPromptPaths();
 		const prompt = await loadPlanModePrompt({

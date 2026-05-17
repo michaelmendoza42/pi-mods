@@ -4,6 +4,7 @@ export interface PlanModeState {
 	originLeafId?: string;
 	planFilePath?: string;
 	lastPlanLeafId?: string;
+	startupInterviewResponse?: RequestUserInputResponse;
 }
 
 export interface TaskAgentTask {

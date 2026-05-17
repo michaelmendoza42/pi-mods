@@ -1,4 +1,4 @@
-import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import { requirePiTuiModule } from "@ifi/pi-shared-qna";
 
@@ -136,6 +136,7 @@ export function createPlanModeStateManager(pi: ExtensionAPI) {
 		options: {
 			originLeafId?: string;
 			planFilePath: string;
+			startupInterviewResponse?: unknown;
 		},
 	) => {
 		setState(ctx, {
@@ -143,6 +144,7 @@ export function createPlanModeStateManager(pi: ExtensionAPI) {
 			lastPlanLeafId: state.lastPlanLeafId,
 			originLeafId: options.originLeafId,
 			planFilePath: options.planFilePath,
+			startupInterviewResponse: options.startupInterviewResponse as any,
 			version: state.version,
 		});
 	};
