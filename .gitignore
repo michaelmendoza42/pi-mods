@@ -11,5 +11,8 @@ dist/
 build/
 *.tsbuildinfo
 
+# Local sound assets
+pi-customizations/sounds/*.mp3
+
 # macOS
 .DS_Store

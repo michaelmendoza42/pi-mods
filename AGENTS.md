@@ -33,7 +33,7 @@ pi-mods/
 │   │   ├── PLAN.prompt.md       # /plan prompt template
 │   │   └── GLOSSARY.md          # Shared vocabulary for agent/human conversation
 │   ├── extensions/      # Pi extension files → ~/.pi/agent/extensions/
-│   │   ├── sound-on-agent-done.ts   # Plays random MP3 from ~/.claude/sounds on agent_end
+│   │   ├── sound-on-agent-done.ts   # Plays a random repo-tracked MP3 on interactive agent completion
 │   │   └── superset-hooks.ts        # Superset terminal working-indicator integration
 │   ├── packages/        # Local pi packages (installed separately)
 │   │   ├── pi-plan/     # Planning mode extension — fork of @ifi/pi-plan
@@ -46,6 +46,8 @@ pi-mods/
 │   │   ├── pi/
 │   │   ├── review-plan/
 │   │   └── troubleshoot-iterate/
+│   ├── sounds/          # Local sound assets → ~/.pi/agent/sounds/ (MP3s gitignored, synced live)
+│   │   └── README.md
 │   ├── test-utils/      # Shared package-local test helpers (Vitest harnesses, mocks)
 │   │   └── extension-runtime-harness.js
 │   └── themes/          # Pi TUI themes → ~/.pi/agent/themes/
@@ -100,7 +102,7 @@ Debugging rule: **treat `~/.pi/agent/settings.json` as the authority for what pi
 
 ## Conventions
 
-- **Logical paths** for sync: `config/<file>`, `skills/<name>`, `extensions/<file>`, `prompts/<file>`, `themes/<file>`
+- **Logical paths** for sync: `config/<file>`, `skills/<name>`, `extensions/<file>`, `prompts/<file>`, `themes/<file>`, `sounds/<file>`
 - Extensions are `.ts` files loaded directly by pi — no compilation needed
 - All pi extension files export a default function `(pi: ExtensionAPI) => void`
 - Config files in `pi-customizations/config/` map flat to `~/.pi/agent/` (not a subdirectory)
@@ -136,5 +138,5 @@ Debugging rule: **treat `~/.pi/agent/settings.json` as the authority for what pi
 - **Custom provider slot:** `pi-customizations/config/models.json` can register extra providers when needed; it is currently empty.
 - **Auto-complexity:** Routing tiers are `simple → gpt-5.4-mini`, `moderate → gpt-5.3-codex`, `complex → gpt-5.4`. Tuning history is preserved in `auto-complexity.json`.
 - **Superset integration:** `superset-hooks.ts` is a no-op outside Superset; detects via `SUPERSET_TERMINAL_ID / SUPERSET_TAB_ID / SUPERSET_PANE_ID` env vars.
-- **Sound extension:** requires MP3 files in `~/.claude/sounds/` — silently no-ops if directory is missing.
+- **Sound extension:** reads MP3 files from `pi-customizations/sounds/` in the repo, syncs them to `~/.pi/agent/sounds/`, and only chimes for interactive runs (`ctx.hasUI !== false`).
 - **pi-plan fork:** sourced from `github.com/ifiokjr/oh-pi`. Has its own package-local Vitest suite under `tests/`; run it from `pi-customizations/packages/pi-plan/` with `npm test`.

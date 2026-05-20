@@ -9,6 +9,7 @@
 #   pi-customizations/extensions/<f>      ↔ ~/.pi/agent/extensions/<f>
 #   pi-customizations/prompts/<f>         ↔ ~/.pi/agent/prompts/<f>
 #   pi-customizations/themes/<f>          ↔ ~/.pi/agent/themes/<f>
+#   pi-customizations/sounds/<f>          ↔ ~/.pi/agent/sounds/<f>
 #   pi-customizations/config/<f>          ↔ ~/.pi/agent/<f>      (flat config files)
 #
 # Commands:
@@ -51,7 +52,7 @@ CONFIG_FILES=(
 )
 
 # Subdir buckets that mirror 1:1.
-BUCKETS=(skills extensions prompts themes)
+BUCKETS=(skills extensions prompts themes sounds)
 
 c_red()   { printf '\033[31m%s\033[0m' "$*"; }
 c_grn()   { printf '\033[32m%s\033[0m' "$*"; }
@@ -77,7 +78,7 @@ resolve() {
       repo_path="$REPO/$logical"
       live_path="$LIVE/${logical#config/}"
       ;;
-    skills/*|extensions/*|prompts/*|themes/*)
+    skills/*|extensions/*|prompts/*|themes/*|sounds/*)
       repo_path="$REPO/$logical"
       live_path="$LIVE/$logical"
       ;;
@@ -580,7 +581,7 @@ livepath_to_logical() {
   local raw="$1" abs
   abs="$(cd "$(dirname "$raw")" 2>/dev/null && pwd)/$(basename "$raw")" || abs="$raw"
   case "$abs" in
-    "$LIVE"/skills/*|"$LIVE"/extensions/*|"$LIVE"/prompts/*|"$LIVE"/themes/*)
+    "$LIVE"/skills/*|"$LIVE"/extensions/*|"$LIVE"/prompts/*|"$LIVE"/themes/*|"$LIVE"/sounds/*)
       local rest="${abs#$LIVE/}"
       printf '%s/%s\n' "${rest%%/*}" "$(echo "$rest" | cut -d/ -f2)"
       ;;
