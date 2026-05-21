@@ -4,7 +4,6 @@ import {
 	buildImplementationPrefill,
 	findDuplicateId,
 	PLAN_MODE_END_OPTIONS,
-	PLAN_MODE_START_OPTIONS,
 	PLAN_MODE_SUMMARY_PROMPT,
 	resolvePlanFilePath,
 	resolveTaskAgentConcurrency,
@@ -49,10 +48,6 @@ describe("findDuplicateId", () => {
 });
 
 describe("plan mode review-style choices", () => {
-	test("exposes start options matching review-style flow", () => {
-		expect(PLAN_MODE_START_OPTIONS).toEqual(["Empty branch", "Current branch"]);
-	});
-
 	test("exposes concise end options", () => {
 		expect(PLAN_MODE_END_OPTIONS).toEqual(["Exit", "Exit & summarize branch"]);
 	});

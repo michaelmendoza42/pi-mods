@@ -28,3 +28,9 @@ How to use:
 - **Meaning:** the package Pi actually loads is the one referenced by the live `packages[]` list, not whichever copy also happens to exist in global `node_modules`.
 - **Aliases:** active package, live package, source-of-truth package
 - **Notes:** `pi-sync` does not track `settings.json`, so package-source debugging starts with the live settings file before patching any package copy.
+
+### Canonical plan file
+- **Where:** `pi-customizations/packages/pi-plan/flow.ts`, `index.ts`, `prompts.ts`, plan-mode tool `set_plan`
+- **Meaning:** the single active plan file for the current `/plan` run; `set_plan` writes here even if older sibling plan files still exist nearby.
+- **Aliases:** active plan file, current plan file
+- **Notes:** when `/plan` starts fresh from a session that already has a saved plan, it now stays on the current session branch but rotates to a new timestamped canonical plan file. Prompt/context text should reference this path, not stale earlier siblings.

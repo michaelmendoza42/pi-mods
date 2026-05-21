@@ -61,6 +61,21 @@ describe("loadPlanModePrompt", () => {
 		expect(prompt).toBe("bundled prompt");
 	});
 
+	test("prepends the active canonical plan file path when available", async () => {
+		const paths = await createPromptPaths();
+		await writeFile(paths.bundledPromptPath, "bundled prompt\n", "utf8");
+
+		const prompt = await loadPlanModePrompt({
+			...paths,
+			activePlanFilePath: "/tmp/fresh.plan.md",
+		});
+
+		expect(prompt).toContain("[ACTIVE PLAN FILE]");
+		expect(prompt).toContain("Canonical plan file for this /plan run: /tmp/fresh.plan.md");
+		expect(prompt).toContain("If earlier conversation mentions a different plan path, treat that older path as stale");
+		expect(prompt).toContain("bundled prompt");
+	});
+
 	test("prepends startup interview context when available", async () => {
 		const paths = await createPromptPaths();
 		await writeFile(paths.bundledPromptPath, "bundled prompt\n", "utf8");

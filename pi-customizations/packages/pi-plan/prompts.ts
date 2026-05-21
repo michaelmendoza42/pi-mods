@@ -29,19 +29,36 @@ export async function loadPlanModePrompt(options?: {
 	agentDirPath?: string;
 	bundledPromptPath?: string;
 	interviewResponse?: RequestUserInputResponse;
+	activePlanFilePath?: string;
 }): Promise<string> {
 	const agentDirPath = options?.agentDirPath ?? getAgentDir();
 	const bundledPromptPath = options?.bundledPromptPath ?? getBundledPromptPath();
 	const overridePromptPath = path.join(agentDirPath, PLAN_MODE_PROMPT_FILENAME);
 
+	// 2026-05-20: When /plan rotates to a fresh file, the hidden prompt must name the
+	// canonical target so the model does not describe an older sibling plan path as updated.
+	const activePlanFilePreamble = options?.activePlanFilePath
+		? [
+				"[ACTIVE PLAN FILE]",
+				`Canonical plan file for this /plan run: ${options.activePlanFilePath}`,
+				"When you call set_plan, it writes to this file.",
+				"If earlier conversation mentions a different plan path, treat that older path as stale unless the user explicitly moved the plan with /plan <location>.",
+				"When referring to the saved plan in prose, use this exact canonical path.",
+			].join("\n")
+		: null;
+
 	const overridePrompt = await readNonEmptyFile(overridePromptPath);
 	if (overridePrompt) {
-		return overridePrompt;
+		return activePlanFilePreamble ? `${activePlanFilePreamble}\n\n${overridePrompt}` : overridePrompt;
 	}
 
 	const bundledPrompt = await readNonEmptyFile(bundledPromptPath);
 	if (bundledPrompt) {
 		let finalPrompt = bundledPrompt;
+
+		if (activePlanFilePreamble) {
+			finalPrompt = activePlanFilePreamble + "\n\n" + finalPrompt;
+		}
 
 		// Inject interview context if available
 		if (options?.interviewResponse) {

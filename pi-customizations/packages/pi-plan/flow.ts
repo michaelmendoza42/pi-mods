@@ -15,7 +15,7 @@ import {
 	resolveActivePlanFilePath,
 	resolvePlanLocationInput,
 } from "./plan-files";
-import { getFirstUserMessageId, hasEntryInSession } from "./state";
+import { hasEntryInSession } from "./state";
 import {
 	buildImplementationPrefill,
 	PLAN_MODE_END_OPTIONS,
@@ -38,36 +38,6 @@ interface PlanModeStateManager {
 interface PlanModeExitSummary {
 	planFilePath: string;
 	planText?: string;
-}
-
-async function navigateToFreshPlanningBranch(ctx: ExtensionContext, cancelMessage: string): Promise<boolean> {
-	const firstUserMessageId = getFirstUserMessageId(ctx);
-	if (!firstUserMessageId) {
-		ctx.ui.notify("No user message found to branch planning from.", "error");
-		return false;
-	}
-
-	try {
-		const navigateResult = await ctx.navigateTree(firstUserMessageId, {
-			label: "plan",
-			summarize: false,
-		});
-		if (navigateResult.cancelled) {
-			ctx.ui.notify(cancelMessage, "info");
-			return false;
-		}
-	} catch (error) {
-		ctx.ui.notify(
-			`Failed to create a fresh planning branch: ${error instanceof Error ? error.message : String(error)}`,
-			"error",
-		);
-		return false;
-	}
-
-	if (ctx.hasUI) {
-		ctx.ui.setEditorText("");
-	}
-	return true;
 }
 
 async function navigateToSavedPlanningBranch(
@@ -483,29 +453,23 @@ export function registerPlanModeCommand(
 		}
 
 		const originLeafId = ctx.sessionManager.getLeafId();
-		const firstUserMessageId = getFirstUserMessageId(ctx);
-		const canStartFromEmptyBranch = Boolean(
-			originLeafId && firstUserMessageId && firstUserMessageId !== originLeafId,
-		);
 		const currentState = dependencies.stateManager.getState();
 		const sessionPlanFilePath = resolveActivePlanFilePath(ctx, currentState.planFilePath);
 		const existingSessionPlanText = (await readPlanFile(sessionPlanFilePath))?.trim();
-		const savedPlanLeafId = currentState.lastPlanLeafId;
 		let planFilePath = requestedPlanFilePath ?? sessionPlanFilePath;
 
-		type StartIntent = "continue" | "empty-branch" | "current-branch";
-		let startIntent: StartIntent = existingSessionPlanText ? "continue" : "current-branch";
-		if (startIntent === "continue") {
-			const resumedSavedPlanningBranch = await navigateToSavedPlanningBranch(ctx, {
-				cancelMessage: "Plan mode activation cancelled.",
-				currentLeafId: originLeafId,
-				savedLeafId: savedPlanLeafId,
-			});
-			if (!resumedSavedPlanningBranch) {
-				return;
-			}
-
-			if (requestedPlanFilePath && requestedPlanFilePath !== sessionPlanFilePath) {
+		if (existingSessionPlanText) {
+			if (!requestedPlanFilePath) {
+				try {
+					planFilePath = await createFreshPlanFilePath(ctx, path.dirname(sessionPlanFilePath));
+				} catch (error) {
+					ctx.ui.notify(
+						`Failed to allocate a fresh plan file path: ${error instanceof Error ? error.message : String(error)}`,
+						"error",
+					);
+					return;
+				}
+			} else if (requestedPlanFilePath !== sessionPlanFilePath) {
 				let shouldMove: boolean;
 				try {
 					shouldMove = await confirmMoveOverwriteIfNeeded(ctx, sessionPlanFilePath, requestedPlanFilePath);
@@ -530,34 +494,10 @@ export function registerPlanModeCommand(
 					);
 					return;
 				}
-			} else {
-				planFilePath = sessionPlanFilePath;
 			}
 		} else {
-			if (startIntent === "empty-branch") {
-				if (!originLeafId) {
-					ctx.ui.notify("Could not determine origin point for returning from planning.", "error");
-					return;
-				}
-
-				const movedToFreshBranch = await navigateToFreshPlanningBranch(ctx, "Plan mode activation cancelled.");
-				if (!movedToFreshBranch) {
-					return;
-				}
-			}
-
 			if (requestedPlanFilePath) {
 				planFilePath = requestedPlanFilePath;
-			} else if (existingSessionPlanText) {
-				try {
-					planFilePath = await createFreshPlanFilePath(ctx, path.dirname(sessionPlanFilePath));
-				} catch (error) {
-					ctx.ui.notify(
-						`Failed to allocate a fresh plan file path: ${error instanceof Error ? error.message : String(error)}`,
-						"error",
-					);
-					return;
-				}
 			} else {
 				planFilePath = sessionPlanFilePath;
 			}

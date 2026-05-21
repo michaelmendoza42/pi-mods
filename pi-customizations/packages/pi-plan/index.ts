@@ -199,7 +199,7 @@ export default function (pi: ExtensionAPI) {
 		stateManager,
 	});
 
-	pi.on("before_agent_start", async () => {
+	pi.on("before_agent_start", async (_event, ctx) => {
 		stateManager.syncTools();
 		const state = stateManager.getState();
 		if (!state.active) {
@@ -208,6 +208,7 @@ export default function (pi: ExtensionAPI) {
 
 		const prompt = await loadPlanModePrompt({
 			interviewResponse: state.startupInterviewResponse,
+			activePlanFilePath: resolveActivePlanFilePath(ctx, state.planFilePath),
 		});
 		return {
 			message: {

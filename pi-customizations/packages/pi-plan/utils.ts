@@ -6,7 +6,6 @@ export const PLAN_MODE_STATE_VERSION = 1;
 
 export type { PlanModeState };
 
-export const PLAN_MODE_START_OPTIONS = ["Empty branch", "Current branch"] as const;
 export const PLAN_MODE_END_OPTIONS = ["Exit", "Exit & summarize branch"] as const;
 
 export const PLAN_MODE_SUMMARY_PROMPT = `We are switching from a planning branch back to implementation work.

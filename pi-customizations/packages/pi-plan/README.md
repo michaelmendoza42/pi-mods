@@ -17,15 +17,8 @@ Plan mode turns planning into a first-class pi workflow with its own tools, bann
 ```
 /plan
 
-┌─ Start Plan Mode ──────────────────────────┐
-│                                             │
-│  Empty branch    Start a new planning       │
-│                  branch from scratch        │
-│                                             │
-│  Current branch  Continue from where the    │
-│                  conversation left off      │
-│                                             │
-└─────────────────────────────────────────────┘
+Plan mode starts in the current session branch.
+If the current session already has a saved plan, `/plan` creates a fresh plan file for the new planning pass.
 ```
 
 While active, a banner stays visible:
@@ -122,6 +115,7 @@ This fork now enters plan mode without a startup intake. The intended flow is: t
 ## Plan file management
 
 - Default plan file: replaces the session extension with `.plan.md` in the session directory
+- If that plan file already has content, `/plan` creates a fresh timestamped sibling plan file for the new planning pass
 - Plan files persist after exiting — resume later with `/plan`
 - While active, `/plan <location>` moves the current plan file
 
@@ -129,4 +123,5 @@ This fork now enters plan mode without a startup intake. The intended flow is: t
 
 - Ships raw TypeScript — no build step needed
 - The local package name is `@ifi/pi-plan-fork`, but `install.mjs` targets upstream `npm:@ifi/pi-plan`; the live repo-path setup bypasses that naming difference by loading this directory directly.
+- Plan mode stays on the current session branch; “branch” in older docs/UI referred to the session tree, not git
 - Plan mode does not automatically trigger implementation — it's for thinking, not coding

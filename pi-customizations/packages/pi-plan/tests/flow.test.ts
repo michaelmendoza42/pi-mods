@@ -124,7 +124,7 @@ describe("/plan Alt+P shortcut", () => {
 		]);
 	});
 
-	test("shows start location choices when shortcut enters plan mode from branchable history", async () => {
+	test("shortcut enters plan mode on the current branch without prompting", async () => {
 		const tmpDir = await mkdtemp(path.join(os.tmpdir(), "plan-md-flow-"));
 		tempDirs.push(tmpDir);
 		const planFilePath = path.join(tmpDir, "session-1.plan.md");
@@ -170,12 +170,7 @@ describe("/plan Alt+P shortcut", () => {
 			},
 		});
 
-		expect(selectCalls).toEqual([
-			{
-				prompt: "Start planning in:",
-				choices: ["Empty branch", "Current branch"],
-			},
-		]);
+		expect(selectCalls).toEqual([]);
 		expect(startCalls).toEqual([
 			{
 				originLeafId: "leaf-2",
@@ -328,24 +323,17 @@ describe("/plan continue planning", () => {
 			},
 		});
 
-		expect(navigateCalls).toEqual([
-			{
-				entryId: "planning-leaf",
-				options: {
-					summarize: false,
-					label: "plan",
-				},
-			},
-		]);
+		expect(navigateCalls).toEqual([]);
 		expect(startCalls).toEqual([
 			{
 				originLeafId: "current-leaf",
-				planFilePath,
+				planFilePath: expect.any(String),
 			},
 		]);
+		expect(startCalls[0].planFilePath).not.toBe(planFilePath);
 	});
 
-	test("shows an info notification when continue resumes saved planning branch in UI mode", async () => {
+	test("starts fresh planning in UI mode without branch notifications", async () => {
 		const tmpDir = await mkdtemp(path.join(os.tmpdir(), "plan-md-flow-"));
 		tempDirs.push(tmpDir);
 		const planFilePath = path.join(tmpDir, "session-1.plan.md");
@@ -368,18 +356,12 @@ describe("/plan continue planning", () => {
 			},
 		});
 
-		const navigateCalls: Array<{ entryId: string; options: any }> = [];
 		const notifications: Array<{ message: string; level: string }> = [];
 		await handler("", {
 			cwd: tmpDir,
 			hasUI: true,
 			waitForIdle: () => undefined,
-			navigateTree: (entryId: string, options: any) => {
-				navigateCalls.push({ entryId, options });
-				return { cancelled: false };
-			},
 			ui: {
-				select: () => "Continue planning",
 				notify: (message: string, level: string) => {
 					notifications.push({ message, level });
 				},
@@ -400,28 +382,17 @@ describe("/plan continue planning", () => {
 			},
 		});
 
-		expect(navigateCalls).toEqual([
-			{
-				entryId: "planning-leaf",
-				options: {
-					summarize: false,
-					label: "plan",
-				},
-			},
-		]);
-		expect(notifications).toContainEqual({
-			message: "Resumed previous planning branch.",
-			level: "info",
-		});
+		expect(notifications).toEqual([]);
 		expect(startCalls).toEqual([
 			{
 				originLeafId: "current-leaf",
-				planFilePath,
+				planFilePath: expect.any(String),
 			},
 		]);
+		expect(startCalls[0].planFilePath).not.toBe(planFilePath);
 	});
 
-	test("falls back to current leaf when saved planning leaf is unavailable", async () => {
+	test("falls back to current branch when saved planning leaf is unavailable", async () => {
 		const tmpDir = await mkdtemp(path.join(os.tmpdir(), "plan-md-flow-"));
 		tempDirs.push(tmpDir);
 		const planFilePath = path.join(tmpDir, "session-1.plan.md");
@@ -444,16 +415,11 @@ describe("/plan continue planning", () => {
 			},
 		});
 
-		const navigateCalls: Array<{ entryId: string; options: any }> = [];
 		const notifications: Array<{ message: string; level: string }> = [];
 		await handler("", {
 			cwd: tmpDir,
 			hasUI: false,
 			waitForIdle: () => undefined,
-			navigateTree: (entryId: string, options: any) => {
-				navigateCalls.push({ entryId, options });
-				return { cancelled: false };
-			},
 			ui: {
 				notify: (message: string, level: string) => {
 					notifications.push({ message, level });
@@ -468,17 +434,14 @@ describe("/plan continue planning", () => {
 			},
 		});
 
-		expect(navigateCalls.length).toBe(0);
-		expect(notifications).toContainEqual({
-			message: "Saved planning branch is unavailable. Continuing from the current branch tip.",
-			level: "warning",
-		});
+		expect(notifications).toEqual([]);
 		expect(startCalls).toEqual([
 			{
 				originLeafId: "current-leaf",
-				planFilePath,
+				planFilePath: expect.any(String),
 			},
 		]);
+		expect(startCalls[0].planFilePath).not.toBe(planFilePath);
 	});
 });
 
@@ -579,12 +542,7 @@ describe("/plan start location prompt", () => {
 			},
 		});
 
-		expect(selectCalls).toEqual([
-			{
-				prompt: `Start planning:\nPlan file: ${planFilePath}`,
-				choices: ["Continue planning", "Start fresh"],
-			},
-		]);
+		expect(selectCalls).toEqual([]);
 		expect(startCalls).toHaveLength(1);
 		expect(startCalls[0]).toEqual({
 			originLeafId: "leaf-1",

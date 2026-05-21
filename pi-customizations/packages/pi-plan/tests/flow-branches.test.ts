@@ -194,21 +194,16 @@ describe("plan flow branches", () => {
 		});
 	});
 
-	it("starts fresh planning in an empty branch and clears the editor", async () => {
+	it("starts fresh planning on the current branch", async () => {
 		const stateManager = createStateManager({
 			version: 1,
 			active: false,
 			planFilePath: "/plans/session.plan.md",
 		});
 		const { handler } = createRegisteredBindings(stateManager);
-		const setEditorText = vi.fn();
 		const navigateTree = vi.fn(async () => ({ cancelled: false }));
 		const ctx = createContext({
 			navigateTree,
-			ui: {
-				select: () => "Empty branch",
-				setEditorText,
-			},
 			sessionManager: {
 				getLeafId: () => "assistant-leaf",
 			},
@@ -216,11 +211,7 @@ describe("plan flow branches", () => {
 
 		await handler("", ctx);
 
-		expect(navigateTree).toHaveBeenCalledWith("user-1", {
-			summarize: false,
-			label: "plan",
-		});
-		expect(setEditorText).toHaveBeenCalledWith("");
+		expect(navigateTree).not.toHaveBeenCalled();
 		expect(planFileMocks.resetPlanFile).toHaveBeenCalledWith("/plans/session.plan.md");
 		expect(planFileMocks.ensurePlanFileExists).toHaveBeenCalledWith("/plans/session.plan.md");
 		expect(stateManager.startPlanMode).toHaveBeenCalledWith(ctx, {
@@ -240,7 +231,6 @@ describe("plan flow branches", () => {
 		const ctx = createContext({
 			ui: {
 				custom,
-				select: () => "Current branch",
 			},
 			sessionManager: {
 				getLeafId: () => "assistant-leaf",
@@ -311,7 +301,7 @@ describe("plan flow branches", () => {
 		});
 	});
 
-	it("cancels continue planning when restoring the saved branch is cancelled", async () => {
+	it("starts fresh planning on the current branch when saved plan content exists", async () => {
 		const stateManager = createStateManager({
 			version: 1,
 			active: false,
@@ -327,7 +317,6 @@ describe("plan flow branches", () => {
 				notify: (message: string, level: string) => {
 					notifications.push({ message, level });
 				},
-				select: () => "Continue planning",
 			},
 		});
 
@@ -335,15 +324,13 @@ describe("plan flow branches", () => {
 
 		await handler("", ctx);
 
-		expect(navigateTree).toHaveBeenCalledWith("saved-leaf", {
-			summarize: false,
-			label: "plan",
+		expect(navigateTree).not.toHaveBeenCalled();
+		expect(notifications).toEqual([]);
+		expect(stateManager.startPlanMode).toHaveBeenCalledWith(ctx, {
+			originLeafId: "current-leaf",
+			planFilePath: expect.any(String),
 		});
-		expect(notifications).toContainEqual({
-			message: "Plan mode activation cancelled.",
-			level: "info",
-		});
-		expect(stateManager.startPlanMode).not.toHaveBeenCalled();
+		expect(stateManager.startPlanMode.mock.calls[0][1].planFilePath).not.toBe("/plans/session.plan.md");
 	});
 
 	it("summarizes the planning branch when exiting plan mode with summary", async () => {

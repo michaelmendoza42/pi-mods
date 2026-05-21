@@ -108,7 +108,7 @@ describe("plan extension", () => {
 					version: 1,
 					active: true,
 					originLeafId: "leaf-1",
-					planFilePath: "/tmp/session.plan.md",
+					planFilePath: "/tmp/fresh.plan.md",
 					lastPlanLeafId: null,
 				},
 			},
@@ -116,7 +116,7 @@ describe("plan extension", () => {
 
 		planExtension(harness.pi as never);
 		await harness.emitAsync("session_switch", { type: "session_switch" }, harness.ctx);
-		const [entry] = await harness.emitAsync("before_agent_start");
+		const [entry] = await harness.emitAsync("before_agent_start", { type: "before_agent_start" }, harness.ctx);
 
 		expect(entry).toEqual({
 			message: expect.objectContaining({
@@ -125,5 +125,7 @@ describe("plan extension", () => {
 				display: false,
 			}),
 		});
+		expect(entry?.message?.content).toContain("[ACTIVE PLAN FILE]");
+		expect(entry?.message?.content).toContain("Canonical plan file for this /plan run: /tmp/fresh.plan.md");
 	});
 });
