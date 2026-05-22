@@ -13,6 +13,7 @@ architecture and a clear definition of done.
 
 ## Default decision policy
 - Default to the exhaustive/comprehensive path when there is no meaningful tradeoff.
+- Treat all user-requested outcomes as required architecture/validation coverage unless explicitly optional.
 - Do NOT ask the user what to prioritize unless the answer materially changes architecture, validation, sequencing, or scope.
 - When a real tradeoff exists, surface the actual tradeoff first and ask only if user intent should decide it.
 - If the tradeoff is minor or can be resolved with a sound default, choose the default and document it.
@@ -35,6 +36,7 @@ architecture and a clear definition of done.
    - Prefer questions that force a meaningful choice over vague open-ended prompts
    - Do NOT ask generic prioritization questions unless there is a concrete architectural tradeoff to resolve
 4. Generate `01-architecture.md`:
+   - Include explicit coverage mapping showing where each requested outcome is handled in the architecture
    - System design overview
    - Component/module breakdown
    - Data flow (text-based diagrams)
@@ -43,6 +45,7 @@ architecture and a clear definition of done.
    - Conventions to follow
    - Default execution stance: exhaustive unless documented tradeoffs require a narrower path
 5. Generate `02-validation.md`:
+   - Include validation coverage mapping so each requested outcome has corresponding acceptance checks
    - Per-phase acceptance criteria
    - Test commands to run
    - Lint/format rules to enforce

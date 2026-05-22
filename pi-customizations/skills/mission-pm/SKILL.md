@@ -16,6 +16,7 @@ it in one pass.
 
 ## Default decision policy
 - Default to the exhaustive/comprehensive path when there is no meaningful tradeoff.
+- Treat the user's entire requested work list as required scope and ensure every item is represented in phases/tasks.
 - Do NOT ask the user which area to prioritize unless the answer materially changes plan shape, sequencing, scope, or execution risk.
 - When a real tradeoff exists, summarize the options and why the tradeoff matters before asking.
 - If one plan is clearly better and there is no important user-value tradeoff, choose it and document the rationale.
@@ -36,6 +37,7 @@ it in one pass.
    - A single user-facing feature can span multiple phases
    - Phases can be sequential or have dependencies
 4. For each phase, break into atomic tasks:
+   - Ensure full coverage: every requested item must map to one or more tasks (no dropped scope)
    - Each task = one worker can complete in one pass
    - Each task should represent a completed logical unit of work and a sensible commit boundary
    - Each task has clear inputs and expected outputs
@@ -59,6 +61,7 @@ it in one pass.
    ```
    The tool auto-generates `task_id` ("phase1-task1", "phase1-task2", ...) and sets status to "pending".
 8. Present the complete plan to the user using `ask_user`:
+   - Include a coverage checklist mapping each user-requested item to phase/task IDs
    - List all phases with their tasks
    - Show dependencies between phases
    - Show estimated effort and complexity assessment

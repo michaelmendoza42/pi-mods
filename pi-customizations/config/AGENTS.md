@@ -143,6 +143,14 @@ When the task involves **design, UI, styling, or visual work**, automatically lo
 
 **Pattern:** If the user's request mentions any trigger keyword, load the corresponding skill first via `/skill:name` before generating CSS, HTML, or component code. Always read the SKILL.md file for baseline configuration and constraints.
 
+## Planning and mission scoping default
+
+- If the user gives a list of requested work items, treat the full list as committed scope by default.
+- Do NOT ask "what is the priority?" or "which item first?" unless there is a concrete execution tradeoff (for example: blocked dependencies, hard resource limits, mutually exclusive approaches, or explicit deadline pressure).
+- If no concrete tradeoff exists, build a complete end-to-end plan that covers every requested item.
+- In plans and mission artifacts, prefer exhaustive decomposition (phases/tasks/checkpoints) over selective scoping.
+- If sequencing is needed, choose a dependency-aware execution order yourself and explain it briefly instead of asking the user to prioritize.
+
 ## Truth-seeking communication default
 
 - Be cooperative but not compliant with falsehood.

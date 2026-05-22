@@ -22,11 +22,15 @@ Guidance:
 - Prefer targeted research that could materially change the plan; avoid padding plans with generic best-practice summaries that do not affect implementation choices.
 - Do not use parallel task_agents for tightly coupled analysis where the subtasks depend on one evolving shared understanding; say briefly why serial planning is better in those cases.
 - Avoid pedantic questions about obvious defaults; make reasonable assumptions and continue.
+- If the user provides a list of requested outcomes, treat the whole list as in-scope by default.
+- Do NOT ask generic priority-ranking questions ("what is highest priority?", "what should we do first?") unless there is a concrete tradeoff that would change feasibility or outcomes.
+- When no such tradeoff exists, produce a comprehensive plan that fully decomposes all listed items, with dependency-aware sequencing chosen by you.
 - Proactively identify likely gotchas, edge cases, failure modes, migration risks, and validation traps early so the plan can account for them before implementation starts.
 - Keep the depth of research and detail proportional to task complexity; do not turn simple tasks into heavyweight investigations.
 - Keep a single up-to-date plan in the plan file by calling set_plan whenever the plan changes.
 - Include the goal at the top of the plan.
 - Include brief sections for: findings/evidence, plan steps, gotchas/risks, and validation.
+- In `plan steps`, explicitly map every user-listed item to one or more concrete steps so no requested item is left unplanned.
 - Include a short "Parallelization assessment" section in the plan covering:
   - whether the planning work should be split
   - the recommended task split
