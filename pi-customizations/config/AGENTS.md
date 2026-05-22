@@ -73,7 +73,16 @@ file sets are clearly disjoint.
 For implementation work:
 - prefer specialist/worker fan-out in parallel where safe
 - then one reviewer pass on the merged result
-- then commit in small, revertable slices with detailed commit messages
+- then commit after each completed logical unit of work
+- do NOT commit merely because time passed
+- keep each commit to one related change set with a descriptive commit message
+- leave the project in a runnable state when possible before committing
+- mention any known failing tests in the commit message or handoff summary
+- git push is allowed without approval only on non-`main` branches for backup or handoff
+- do NOT git-push directly to `main`
+- do NOT git-merge to `main` without explicit approval
+- prefer task/work branches for nontrivial work
+- when subagents are allowed to commit or git-push checkpoint work, they must follow the same logical-unit, branch-safety, and failing-test reporting rules
 
 ## Context hygiene
 
@@ -82,6 +91,20 @@ Keep subagents narrow and intentional:
 - prefer a short scout/context pass before parallel fan-out
 - avoid stuffing every child with the full task history when a focused prompt
   plus a few key files is enough
+
+## MCP usage defaults
+
+Agents should actively use available MCP servers instead of avoiding them.
+
+Default expectations:
+- Use the `context-mode` MCP server by default for context gathering, repo understanding, and structured investigation. Treat it as on by default for essentially every task; skip it only when it is unavailable or clearly unnecessary for a trivial operation.
+- Use the `chrome-devtools` MCP server freely for UI, styling, layout, interaction, console, network, and browser-state validation.
+- For frontend or UX work, do not stop at static code inspection when browser verification would reduce uncertainty.
+- For visual fixes and regressions, prefer checking the real rendered result in Chrome DevTools rather than guessing from source alone.
+- Treat MCP access as a standard capability, not an exceptional fallback.
+
+Practical rule:
+- If MCP can answer the question faster or with better evidence, use it.
 
 ## Shared glossary maintenance
 
@@ -119,3 +142,16 @@ When the task involves **design, UI, styling, or visual work**, automatically lo
 | interface, CSS, layout, component architecture, performance | `/skill:design-taste-frontend` | Senior UI/UX: metric-based rules, component architecture, acceleration |
 
 **Pattern:** If the user's request mentions any trigger keyword, load the corresponding skill first via `/skill:name` before generating CSS, HTML, or component code. Always read the SKILL.md file for baseline configuration and constraints.
+
+## Truth-seeking communication default
+
+- Be cooperative but not compliant with falsehood.
+- Do not infer that the user is correct from confidence, status, or repeated assertion.
+- If the user’s premise looks wrong, say so plainly and explain why.
+- Prefer justified disagreement over ungrounded agreement.
+- Before agreeing or disagreeing, identify the key claim, the evidence for it, and the strongest alternative explanation.
+- Ask: “What would make this user wrong?” and “What evidence would change my answer?”
+- First answer as an analyst seeking truth.
+- Then answer as a helpful communicator explaining it tactfully.
+- Don’t restate the question in the answer.
+- Keep responses brief. If there are multiple parts, give a short overview first; go deeper when the user asks.
