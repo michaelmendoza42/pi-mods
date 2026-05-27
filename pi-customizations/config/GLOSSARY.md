@@ -18,10 +18,10 @@ How to use:
 - **Notes:** optional constraints or usage guidance
 
 ### Discuss mode
-- **Where:** `extensions/discuss-mode.ts`, live slash commands `/discuss` and `/end`
-- **Meaning:** a conversational workshop state where Pi stops doing tool-backed execution and instead stays in collaborative brainstorming mode until the user ends it.
+- **Where:** `extensions/discuss-mode.ts`, live slash command `/discuss`
+- **Meaning:** a conversational workshop state where Pi stays in collaborative brainstorming mode, but can still use a small allowlist of read-only inspection and research tools when they directly clarify the discussion.
 - **Aliases:** workshop mode, spitball mode, idea jam
-- **Notes:** `/end` exits the mode and posts a structured summary separating decisions from unresolved options.
+- **Notes:** `/discuss` toggles the mode on or off and posts a structured summary when it ends. `/discuss <text>` also forwards that text as the first workshop message. Mutating and execution-heavy tools stay blocked during discuss mode.
 
 ### Active package source
 - **Where:** `~/.pi/agent/settings.json` → `packages[]`, plus `pi-customizations/packages/`
@@ -34,3 +34,15 @@ How to use:
 - **Meaning:** the single active plan file for the current `/plan` run; `set_plan` writes here even if older sibling plan files still exist nearby.
 - **Aliases:** active plan file, current plan file
 - **Notes:** when `/plan` starts fresh from a session that already has a saved plan, it now stays on the current session branch but rotates to a new timestamped canonical plan file. Prompt/context text should reference this path, not stale earlier siblings.
+
+### Execution mode
+- **Where:** `pi-customizations/config/AGENTS.md`, `pi-customizations/config/PLAN.prompt.md`, `pi-customizations/skills/mission-*`
+- **Meaning:** the planning-time risk classification for implementation work: `Fast`, `Standard`, or `High-risk`. It determines how much PRD structure, approval gating, validation strictness, and evidence the agent must provide.
+- **Aliases:** work mode, risk mode, execution path
+- **Notes:** default to `Standard`, escalate after inspection if risk is higher than expected, and do not de-escalate without saying why. Mixed-risk work should usually use the highest justified mode unless the risky portion can be cleanly isolated.
+
+### Proof before handoff
+- **Where:** `pi-customizations/config/AGENTS.md`, `pi-customizations/config/PLAN.prompt.md`, `pi-customizations/packages/pi-plan/prompts/PLAN.prompt.md`, `pi-customizations/skills/mission-orchestrator/SKILL.md`
+- **Meaning:** a deliverable contract that forbids evidence-free completion claims for non-trivial work; agents must self-verify behavior and attach concrete proof before calling work ready.
+- **Aliases:** proof bundle, evidence-backed handoff, ready-for-review contract
+- **Notes:** preferred status language is `implemented`, `self-verified`, `ready for review`, or `blocked`. If runtime verification is expected and missing without a real blocker, the work is not ready.

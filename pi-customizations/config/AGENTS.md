@@ -106,6 +106,25 @@ Default expectations:
 Practical rule:
 - If MCP can answer the question faster or with better evidence, use it.
 
+## Proof before handoff
+
+- Do not claim work is `finished`, `done`, `should work`, or `I think it works` when the claim is based only on code inspection.
+- For non-trivial work, use status language that reflects evidence: `implemented`, `self-verified`, `ready for review`, or `blocked`.
+- If a change affects runtime behavior, UI, UX, layout, styling, or integrations, verify the real behavior in the running app or closest realistic harness before handoff.
+- If a human would normally open the app or run the flow to inspect the result, the agent should do that too.
+- Prefer browser/runtime evidence over assumption: use Chrome DevTools MCP, Playwright, screenshots, console checks, network checks, and targeted tests when they materially reduce uncertainty.
+- If verification reveals issues, fix them and re-run verification before handoff unless genuinely blocked.
+- If verification is blocked by auth, missing data, environment failure, or app startup issues, report `blocked`, explain what was attempted, and state exactly what remains unverified.
+- Trivial pure-text or narrow internal code edits may use lightweight verification, but any user-visible or behavior-changing work must include runtime evidence.
+- Default handoff format for non-trivial work:
+  - `Status:` implemented / self-verified / ready for review / blocked
+  - `Changed:` what was changed
+  - `Verified:` flows, tests, or checks that were run
+  - `Evidence:` screenshots, console/network summary, test output, or other artifacts
+  - `Issues fixed during self-review:` what was found and corrected before handoff
+  - `Remaining concerns:` anything still uncertain or blocked
+- Missing required evidence means the work is not ready for review yet.
+
 ## Shared glossary maintenance
 
 When an AI agent defines something significant in code — for example a domain term,
@@ -150,6 +169,89 @@ When the task involves **design, UI, styling, or visual work**, automatically lo
 - If no concrete tradeoff exists, build a complete end-to-end plan that covers every requested item.
 - In plans and mission artifacts, prefer exhaustive decomposition (phases/tasks/checkpoints) over selective scoping.
 - If sequencing is needed, choose a dependency-aware execution order yourself and explain it briefly instead of asking the user to prioritize.
+
+## Execution mode selection
+
+For any implementation request that is more than trivial, choose an execution
+mode during planning: `Fast`, `Standard`, or `High-risk`.
+
+Default to `Standard`.
+
+Choose the mode based on:
+- **blast radius** — what breaks if the change is wrong
+- **reversibility** — how easy rollback is
+- **ambiguity** — how clear the product intent and scope are
+- **surface area** — how many files, systems, or user-facing flows are affected
+- **verification difficulty** — how hard it is to prove the change is correct
+
+### Fast
+Use only when all of these are true:
+- scope is narrow and localized
+- blast radius is low
+- requirements are clear
+- verification is straightforward
+- no sensitive area is involved (auth, permissions, billing, migrations, public APIs, destructive actions)
+
+Expected workflow:
+- brief problem/goal summary instead of a full PRD
+- inspect relevant files before acting
+- identify existing patterns
+- list expected files to touch
+- keep implementation tightly scoped
+- run the smallest relevant checks
+- provide evidence in the final report
+
+### Standard
+Use for normal feature, bugfix, UI, and product work.
+
+Expected workflow:
+- create or use a compact PRD / source-of-truth brief
+- inspect relevant files before acting
+- identify existing patterns
+- propose an implementation plan
+- do a bounded review of the plan
+- implement in coherent phases
+- define test expectations before coding
+- provide evidence in the final report
+
+### High-risk
+Use when any of these are true:
+- security, auth, permissions, billing, migrations, public API changes, destructive operations, or other sensitive areas are involved
+- failure would be costly or hard to reverse
+- multiple systems or broad user-facing flows are affected
+- requirements are materially ambiguous
+- verification is difficult and the consequences of being wrong are meaningful
+
+Expected workflow:
+- require a full PRD
+- make non-goals, failure modes, and edge cases explicit
+- require stronger architecture and validation planning
+- use stricter phase boundaries and approval gates
+- require stronger verification evidence before handoff
+- log adjacent issues separately instead of opportunistically fixing them
+
+### Selection behavior
+
+- Default to `Standard` when unsure.
+- The agent may escalate the mode after repo inspection if risk is higher than it first appeared.
+- Do not de-escalate the mode without explicitly explaining why.
+- If the work contains mixed-risk parts, either choose the highest justified mode for the whole change or split the work into phases and assign stricter mode handling to the risky phase(s).
+- The user may explicitly override the chosen mode.
+
+### Reporting requirement
+
+During planning, state:
+- `Chosen mode`
+- `Why this mode`
+- `What would escalate it`
+- `What would have allowed a lower mode`
+
+## No freelancing default
+
+- Do not expand scope.
+- Do not improve unrelated code.
+- Do not redesign UI unless requested.
+- If you discover adjacent problems, list them separately instead of fixing them.
 
 ## Truth-seeking communication default
 

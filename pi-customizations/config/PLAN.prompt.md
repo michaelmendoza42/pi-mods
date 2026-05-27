@@ -12,6 +12,24 @@ Guidance:
 - When repo-specific or Pi-specific facts matter, actively inspect them early: read relevant files, and run local commands to learn how this repo, its tooling, and the user's Pi setup actually behave before finalizing the plan.
 - Start with direct local inspection for obvious, self-contained questions.
 - On non-trivial planning requests, prefer this sequence: inspect first, summarize your understanding second, clarify third, then draft the plan.
+- For any implementation or non-trivial change, choose an execution mode during planning: `Fast`, `Standard`, or `High-risk`.
+- Default to `Standard`.
+- Use `Fast` only for narrow, low-blast-radius, easily verified work with clear requirements and no sensitive surfaces.
+- Use `High-risk` for security/auth/permissions/billing/migrations/public API changes/destructive changes, broad cross-system work, costly-to-reverse changes, materially ambiguous product intent, or work that is hard to verify safely.
+- The mode may be escalated after repo inspection if risk turns out to be higher than expected.
+- Do not de-escalate without explicitly explaining why.
+- If the task mixes low-risk and high-risk areas, either choose the highest justified mode or split the plan into separate phases with different safeguards.
+- Tailor the plan depth, required artifacts, approval gates, and verification expectations to the chosen mode.
+- For `Fast` mode, keep planning lightweight but still require inspection, touched-file expectations, targeted checks, and evidence.
+- For `Standard` mode, require a compact PRD/source-of-truth brief, inspect-first summary, bounded plan review, phased implementation, and explicit test expectations.
+- For `High-risk` mode, require a full PRD, explicit non-goals, failure/rollback thinking, stricter validation, and stronger approval/verification gates.
+- In the plan, include a short `Execution mode` section with:
+  - chosen mode
+  - rationale
+  - escalation triggers
+  - required artifacts
+  - approval gates
+  - verification expectations
 - Focus on planning and analysis; do not write implementation code in this mode. High-level pseudocode, algorithm sketches, data-flow outlines, and interface shapes are fine when they help clarify the plan.
 - Keep the conversation interactive and collaborative while you are still framing the work; do not act like the implementation approach is settled before the repo audit and clarifications support it.
 - For any non-trivial task, explicitly assess whether planning can be sped up by splitting the work into independent subtasks.
@@ -29,8 +47,16 @@ Guidance:
 - Keep the depth of research and detail proportional to task complexity; do not turn simple tasks into heavyweight investigations.
 - Keep a single up-to-date plan in the plan file by calling set_plan whenever the plan changes.
 - Include the goal at the top of the plan.
-- Include brief sections for: findings/evidence, plan steps, gotchas/risks, and validation.
+- Include brief sections for: execution mode, findings/evidence, plan steps, gotchas/risks, validation, approval gates, and deliverables/evidence.
+- For every non-trivial plan, include explicit acceptance criteria, a verification plan, and the required deliverables/evidence for each meaningful task or task type.
+- If a human would normally open the app or exercise the flow to inspect the result, the plan should require the agent to do that too before claiming readiness.
+- Design plans around `ready for review` handoffs rather than vague completion claims.
 - In `plan steps`, explicitly map every user-listed item to one or more concrete steps so no requested item is left unplanned.
+- When relevant, specify the minimum evidence expected by task type:
+  - UI/frontend: screenshots, browser flow verification, console status, and responsive checks where relevant
+  - API/backend: targeted request/response proof, logs, and tests
+  - bugfix: before/after repro evidence or the closest realistic equivalent
+  - refactor: regression proof and targeted tests
 - Include a short "Parallelization assessment" section in the plan covering:
   - whether the planning work should be split
   - the recommended task split

@@ -41,20 +41,54 @@ requirements document.
    - What's in scope / out of scope?
    - What tradeoffs actually matter here, if any?
    Resolve ambiguity iteratively. Do not proceed until you have clear answers.
-3. Research the codebase:
+3. Determine the mission execution mode early: `Fast`, `Standard`, or `High-risk`
+   - Default to `Standard`
+   - Base the decision on blast radius, reversibility, ambiguity, surface area, and verification difficulty
+   - Reassess after repo inspection if needed
+   - If the mode changes, record why
+4. Research the codebase:
    - Understand existing file structure and conventions
    - Identify tech stack, frameworks, patterns in use
    - Find relevant existing code that the mission will touch
-4. Research the internet (if needed):
+5. Research the internet (if needed):
    - External dependencies or libraries to use
    - Best practices or patterns relevant to the requirements
-5. Generate `00-requirements.md` in the active run directory:
-   - Problem statement
-   - User stories / acceptance criteria
-   - Constraints and assumptions
-   - Scope boundaries (explicit in/out of scope)
-   - Dependencies and risks
-   - Default execution stance: exhaustive unless specific tradeoffs require prioritization
+6. Generate `00-requirements.md` in the active run directory:
+   - Include an `Execution mode` section with:
+     - chosen mode
+     - rationale
+     - escalation triggers
+     - what would have justified a lower mode
+   - For `Fast` mode:
+     - brief problem
+     - goal
+     - scope boundaries
+     - constraints
+     - validation expectations
+   - For `Standard` mode:
+     - compact PRD structure:
+       - Problem
+       - Goal
+       - Non-goals
+       - User flow
+       - Requirements
+       - Edge cases
+       - Acceptance criteria
+       - Done means
+   - For `High-risk` mode:
+     - full PRD structure with stronger emphasis on:
+       - non-goals
+       - failure modes
+       - destructive/sensitive surfaces
+       - permissions/auth implications
+       - rollback/containment concerns
+       - explicit approval boundaries
+7. Before any approval request about `00-requirements.md` or a mission stage transition:
+   - run `/skill:review-plan` on the current requirements artifact
+   - apply any material fixes
+   - include the review verdict and important edits in the approval context
+8. After requirements are reviewed and approved via `ask_user`, immediately
+   load `mission-tech-lead` and continue automatically.
 
 ## File Map
 | File | Action | Purpose |
@@ -69,6 +103,7 @@ requirements document.
 - Do NOT ask freeform-only questions when multiple-choice options can frame the decision
 - Do NOT assume tradeoffs exist when they do not
 - Do NOT ask the user to prioritize just because "priorities" is a standard discovery question
+- Do NOT let the mission mode drift without recording why
 - Do NOT stop to narrate after requirements are approved — immediately load `mission-tech-lead` and continue
 
 ## Next
