@@ -255,7 +255,12 @@ describe("/plan Alt+P shortcut", () => {
 		expect(selectCalls).toEqual([
 			{
 				prompt: "Plan mode action (Esc stays in Plan mode)",
-				choices: ["Exit", "Exit & summarize branch"],
+				choices: [
+					"Exit",
+					"Exit & summarize branch",
+					"Exit & continue to /mission",
+					"Exit, summarize branch & continue to /mission",
+				],
 			},
 		]);
 		expect(branchCalls).toEqual(["origin-leaf"]);

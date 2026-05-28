@@ -18,6 +18,7 @@ import {
 import { hasEntryInSession } from "./state";
 import {
 	buildImplementationPrefill,
+	parsePlanModeEndChoice,
 	PLAN_MODE_END_OPTIONS,
 	PLAN_MODE_SUMMARY_PROMPT,
 } from "./utils";
@@ -38,6 +39,8 @@ interface PlanModeStateManager {
 interface PlanModeExitSummary {
 	planFilePath: string;
 	planText?: string;
+	continueToMission?: boolean;
+	summarizeBranch?: boolean;
 }
 
 async function navigateToSavedPlanningBranch(
@@ -171,6 +174,7 @@ async function exitPlanMode(
 	stateManager: PlanModeStateManager,
 	wantsSummary: boolean,
 	onPlanModeExited?: (summary: PlanModeExitSummary) => void,
+	options?: { setImplementationPrefill?: boolean },
 ): Promise<boolean> {
 	const state = stateManager.getState();
 	if (!state.active) {
@@ -251,7 +255,7 @@ async function exitPlanMode(
 		version: activeState.version,
 	});
 	const planText = (await readPlanFile(planFilePath))?.trim();
-	if (planText) {
+	if (planText && options?.setImplementationPrefill !== false) {
 		ctx.ui.setEditorText(buildImplementationPrefill(planFilePath));
 	}
 
@@ -285,8 +289,25 @@ async function endPlanMode(
 		return;
 	}
 
-	const wantsSummary = choice === PLAN_MODE_END_OPTIONS[1];
-	await exitPlanMode(ctx, stateManager, wantsSummary, onPlanModeExited);
+	const parsedChoice = parsePlanModeEndChoice(choice);
+	if (!parsedChoice) {
+		ctx.ui.notify("Continuing in Plan mode (Esc).", "info");
+		return;
+	}
+
+	await exitPlanMode(
+		ctx,
+		stateManager,
+		parsedChoice.summarizeBranch,
+		(summary) => {
+			onPlanModeExited?.({
+				...summary,
+				continueToMission: parsedChoice.continueToMission,
+				summarizeBranch: parsedChoice.summarizeBranch,
+			});
+		},
+		{ setImplementationPrefill: !parsedChoice.continueToMission },
+	);
 }
 
 async function waitForIdleInShortcutContext(ctx: ExtensionContext): Promise<void> {

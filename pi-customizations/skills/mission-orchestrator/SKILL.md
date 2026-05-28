@@ -25,6 +25,7 @@ mission lifecycle, delegating implementation only to Worker and Auditor subagent
 
 ## Capabilities
 - Interview the user and resolve ambiguity through iterative questions
+- Reuse prior `/discuss` and `/plan` handoff context instead of restarting broad discovery when that context is already available
 - Research the codebase and internet to inform decisions
 - Generate requirements (`00-requirements.md`)
 - Guide architecture and validation design (`01-architecture.md`, `02-validation.md`)
@@ -51,7 +52,11 @@ mission lifecycle, delegating implementation only to Worker and Auditor subagent
 
 ### Routing Logic
 1. Read `.pi/mission-control/state.json` and active `run.json` if present
-2. Question protocol for all user interactions:
+2. Before restarting discovery from scratch, inspect the current session for explicit handoff context from earlier `/discuss` or `/plan` flows. Look for messages such as `Mission kickoff context from a completed /discuss workshop.` or `Mission kickoff context from a completed /plan pass.`
+   - If a `/discuss` handoff summary is present, treat it as discussion-phase output and reuse it when drafting requirements.
+   - If a `/plan` handoff references a `Plan file: ...`, read that file before asking broad questions and use it as the starting planning artifact.
+   - When good handoff context already exists, avoid repeating high-level discovery; only ask targeted questions that materially change the mission.
+3. Question protocol for all user interactions:
    - Use `ask_user` with multiple-choice options whenever asking the user for input
    - Include a typed fallback whenever the provided options may not fit
    - Keep questions and option labels clean and concise with no emojis
@@ -59,22 +64,24 @@ mission lifecycle, delegating implementation only to Worker and Auditor subagent
    - Do NOT ask which part to prioritize unless a real tradeoff exists and that answer materially changes the plan
    - If the user has already listed requested items, assume all of them must be completed and sequence by dependency/risk without asking for ranking
    - If a tradeoff exists, summarize it before asking
-3. If no run exists or `00-requirements.md` is missing/incomplete:
+4. If no run exists or `00-requirements.md` is missing/incomplete:
    - interview the user using the protocol above
    - research the repo
    - load the `mission-research` skill when you need its detailed requirements workflow
-4. If requirements exist but `01-architecture.md` or `02-validation.md` are missing/incomplete:
+5. If requirements exist but `01-architecture.md` or `02-validation.md` are missing/incomplete:
    - use `ask_user` for approvals or any remaining architectural ambiguity
    - load the `mission-tech-lead` skill and continue automatically after approval
-5. If architecture exists but phases/tasks are not registered in `run.json`:
+6. If architecture exists but phases/tasks are not registered in `run.json`:
    - use `ask_user` to present the plan and get approval
    - load the `mission-pm` skill and continue automatically after approval
-6. If phases/tasks exist and work remains:
+7. If phases/tasks exist and work remains:
    - run the execution loop below
-7. If all work is complete:
+8. If all work is complete:
    - load the `mission-memory` skill
 
 **Continuation Rule:** After user approval at any stage, do NOT stop to narrate—immediately load the next skill and proceed. The workflow should flow automatically: requirements → architecture → planning → execution → memory.
+
+**Handoff Rule:** When a mission was launched from `/discuss` or `/plan`, prefer continuing from that existing workshop/planning context instead of redoing the same phase from zero. Re-ask only the minimum targeted questions needed to close real gaps.
 
 ### Execution Loop
 1. Read `run.json` to find the next task with status `pending` or `in_progress`

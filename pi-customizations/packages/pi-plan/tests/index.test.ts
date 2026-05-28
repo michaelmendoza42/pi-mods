@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -127,5 +127,60 @@ describe("plan extension", () => {
 		});
 		expect(entry?.message?.content).toContain("[ACTIVE PLAN FILE]");
 		expect(entry?.message?.content).toContain("Canonical plan file for this /plan run: /tmp/fresh.plan.md");
+	});
+
+	it("queues review-plan plus /mission handoff when exiting into mission", async () => {
+		const harness = createExtensionHarness();
+		const tempDir = await createTempDir();
+		const planFilePath = path.join(tempDir, "session.plan.md");
+		harness.ctx.cwd = tempDir;
+		harness.ctx.ui.select = vi.fn(async () => "Exit & continue to /mission");
+		harness.ctx.sessionManager.getEntries = () => [
+			{
+				id: "origin-leaf",
+				type: "message",
+				message: { role: "assistant", content: [{ type: "text", text: "origin" }] },
+			},
+			{
+				id: "planning-leaf",
+				type: "message",
+				message: { role: "assistant", content: [{ type: "text", text: "planning" }] },
+			},
+			{
+				id: "state-entry",
+				type: "custom",
+				customType: "pi-plan:state",
+				data: {
+					version: 1,
+					active: true,
+					originLeafId: "origin-leaf",
+					planFilePath,
+					lastPlanLeafId: null,
+				},
+			},
+		];
+		harness.ctx.sessionManager.getLeafId = () => "planning-leaf";
+		harness.ctx.sessionManager.getSessionDir = () => tempDir;
+		harness.ctx.sessionManager.getSessionId = () => "session-1";
+
+		await writeFile(planFilePath, "# Ready plan\n", "utf8");
+
+		planExtension(harness.pi as never);
+		await harness.emitAsync("session_switch", { type: "session_switch" }, harness.ctx);
+		const planCommand = harness.commands.get("plan");
+		await planCommand.handler("", harness.ctx);
+
+		expect(harness.sentUserMessages).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					message: expect.stringContaining("/skill:review-plan Review the active plan file"),
+					options: { deliverAs: "followUp" },
+				}),
+				expect.objectContaining({ message: "/mission init" }),
+				expect.objectContaining({
+					message: expect.stringContaining(`Plan file: ${planFilePath}`),
+				}),
+			]),
+		);
 	});
 });

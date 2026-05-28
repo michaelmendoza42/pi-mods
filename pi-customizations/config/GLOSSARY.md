@@ -1,6 +1,6 @@
 # Glossary
 
-Last edited: 2026-05-16
+Last edited: 2026-05-27
 
 Purpose: shared vocabulary for load-bearing agent, workflow, and tool concepts that benefit from stable human↔agent language.
 
@@ -21,7 +21,7 @@ How to use:
 - **Where:** `extensions/discuss-mode.ts`, live slash command `/discuss`
 - **Meaning:** a conversational workshop state where Pi stays in collaborative brainstorming mode, but can still use a small allowlist of read-only inspection and research tools when they directly clarify the discussion.
 - **Aliases:** workshop mode, spitball mode, idea jam
-- **Notes:** `/discuss` toggles the mode on or off and posts a structured summary when it ends. `/discuss <text>` also forwards that text as the first workshop message. Mutating and execution-heavy tools stay blocked during discuss mode.
+- **Notes:** `/discuss` toggles the mode on or off and posts a structured summary when it ends. `/discuss <text>` also forwards that text as the first workshop message. When it ends in interactive mode, it can now hand the summary forward into `/plan` or `/mission`. Mutating and execution-heavy tools stay blocked during discuss mode.
 
 ### Active package source
 - **Where:** `~/.pi/agent/settings.json` → `packages[]`, plus `pi-customizations/packages/`
@@ -33,7 +33,7 @@ How to use:
 - **Where:** `pi-customizations/packages/pi-plan/flow.ts`, `index.ts`, `prompts.ts`, plan-mode tool `set_plan`
 - **Meaning:** the single active plan file for the current `/plan` run; `set_plan` writes here even if older sibling plan files still exist nearby.
 - **Aliases:** active plan file, current plan file
-- **Notes:** when `/plan` starts fresh from a session that already has a saved plan, it now stays on the current session branch but rotates to a new timestamped canonical plan file. Prompt/context text should reference this path, not stale earlier siblings.
+- **Notes:** when `/plan` starts fresh from a session that already has a saved plan, it now stays on the current session branch but rotates to a new timestamped canonical plan file. Prompt/context text should reference this path, not stale earlier siblings. On exit, plan mode can now hand this file forward into `/mission` so downstream mission work knows which planning artifact to read.
 
 ### Execution mode
 - **Where:** `pi-customizations/config/AGENTS.md`, `pi-customizations/config/PLAN.prompt.md`, `pi-customizations/skills/mission-*`

@@ -32,6 +32,19 @@ interface SetPlanDetails {
 interface PlanModeExitDetails {
 	planFilePath: string;
 	planText?: string;
+	continueToMission?: boolean;
+	summarizeBranch?: boolean;
+}
+
+function buildMissionKickoffFromPlan(planFilePath: string): string {
+	return [
+		"Mission kickoff context from a completed /plan pass.",
+		"Read the referenced plan file before restarting broad discovery. Use it as the starting planning artifact for the mission unless a material gap still needs clarification.",
+		"",
+		`Plan file: ${planFilePath}`,
+		"",
+		"Continue the full mission flow from that planning context.",
+	].join("\n");
 }
 
 const PLAN_MODE_EXIT_ENTRY_TYPE = "pi-plan:exit";
@@ -44,7 +57,8 @@ export default function (pi: ExtensionAPI) {
 		const render = (text: string) => new Text(text, 1, 0, (segment) => theme.bg("customMessageBg", segment));
 		const details = message.details as PlanModeExitDetails | undefined;
 		const title = String(message.content || "Plan mode ended.");
-		const lines = [theme.fg("accent", theme.bold(title))];
+		const titleSuffix = details?.continueToMission ? " queued /mission handoff" : "";
+		const lines = [theme.fg("accent", theme.bold(`${title}${titleSuffix}`))];
 
 		if (!details?.planFilePath) {
 			return render(lines.join("\n"));
@@ -176,7 +190,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	registerPlanModeCommand(pi, {
-		onPlanModeExited: ({ planFilePath, planText }) => {
+		onPlanModeExited: ({ planFilePath, planText, continueToMission, summarizeBranch }) => {
 			pi.sendMessage({
 				customType: PLAN_MODE_EXIT_ENTRY_TYPE,
 				content: "Plan mode ended.",
@@ -184,17 +198,24 @@ export default function (pi: ExtensionAPI) {
 				details: {
 					planFilePath,
 					planText,
+					continueToMission,
+					summarizeBranch,
 				},
 			});
 
-			if (!planText?.trim()) {
+			if (planText?.trim()) {
+				pi.sendUserMessage(
+					`/skill:review-plan Review the active plan file at ${planFilePath}. Apply the review-plan rubric pragmatically: find at most 3 material issues, fix them if needed, and return a READY / READY WITH MINOR CHANGES / NOT READY verdict.`,
+					{ deliverAs: "followUp" },
+				);
+			}
+
+			if (!continueToMission) {
 				return;
 			}
 
-			pi.sendUserMessage(
-				`/skill:review-plan Review the active plan file at ${planFilePath}. Apply the review-plan rubric pragmatically: find at most 3 material issues, fix them if needed, and return a READY / READY WITH MINOR CHANGES / NOT READY verdict.`,
-				{ deliverAs: "followUp" },
-			);
+			pi.sendUserMessage("/mission init");
+			pi.sendUserMessage(buildMissionKickoffFromPlan(planFilePath));
 		},
 		stateManager,
 	});

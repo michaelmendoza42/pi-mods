@@ -32,9 +32,26 @@ const DISCUSS_SYSTEM_PROMPT = [
 	"Do not act like the work is already decided unless the user clearly commits to a choice.",
 	"Call out when something is a tentative idea vs. an actual decision.",
 	"Prefer tradeoffs, examples, and next questions over implementation.",
-	"Do not use tools while discuss mode is active; stay in back-and-forth workshop mode.",
+	"Use tools only when they directly clarify the discussion.",
+	"Prefer read-only inspection and lightweight research tools over mutating or execution-heavy tools.",
+	"Do not edit files, write code, or run shell commands while discuss mode is active unless the user first exits discuss mode.",
 	"Keep replies fairly concise and interactive.",
 ].join("\n");
+
+const DISCUSS_ALLOWED_TOOLS = new Set([
+	"read",
+	"ls",
+	"find",
+	"grep",
+	"web_search",
+	"code_search",
+	"fetch_content",
+	"get_search_content",
+]);
+
+function isAllowedDiscussTool(toolName: string): boolean {
+	return DISCUSS_ALLOWED_TOOLS.has(toolName);
+}
 
 const END_SUMMARY_SYSTEM_PROMPT = [
 	"You are summarizing a brainstorming workshop.",
@@ -47,6 +64,10 @@ const END_SUMMARY_SYSTEM_PROMPT = [
 	"## Next steps",
 	"If a section is empty, say 'None yet.'",
 ].join("\n");
+
+const DISCUSS_NEXT_STEP_OPTIONS = ["Stop here", "Continue to /plan", "Continue to /mission"] as const;
+
+type DiscussNextStepOption = (typeof DISCUSS_NEXT_STEP_OPTIONS)[number];
 
 function getTextParts(content: unknown): string[] {
 	if (typeof content === "string") return [content];
@@ -86,8 +107,8 @@ function setDiscussStatus(ctx: ExtensionContext, state?: DiscussModeState) {
 		ctx.ui.setStatus(DISCUSS_STATUS_KEY, undefined);
 		return;
 	}
-	const topicSuffix = state.topic ? `: ${state.topic}` : "";
-	ctx.ui.setStatus(DISCUSS_STATUS_KEY, `discuss${topicSuffix}`);
+	const theme = ctx.ui.theme;
+	ctx.ui.setStatus(DISCUSS_STATUS_KEY, `${theme.fg("warning", "⏸ discuss")} ${theme.fg("dim", "· /discuss to end")}`);
 }
 
 function buildTranscript(entries: SessionEntry[], state: DiscussModeState): string {
@@ -126,6 +147,32 @@ function buildSummaryPrompt(transcript: string, state: DiscussModeState): string
 	].join("\n");
 }
 
+function buildPlanKickoffFromDiscuss(state: DiscussModeState, summary: string): string {
+	const topic = state.topic?.trim() ? state.topic.trim() : "No explicit topic provided.";
+	return [
+		"Use the finished /discuss workshop as the starting context for this planning pass.",
+		"Avoid restarting broad discovery unless the discussion summary still leaves a material gap.",
+		"",
+		`Workshop topic: ${topic}`,
+		"",
+		"Discussion summary:",
+		summary,
+	].join("\n");
+}
+
+function buildMissionKickoffFromDiscuss(state: DiscussModeState, summary: string): string {
+	const topic = state.topic?.trim() ? state.topic.trim() : "No explicit topic provided.";
+	return [
+		"Mission kickoff context from a completed /discuss workshop.",
+		"Use this as prior discussion-phase output instead of restarting broad discovery from scratch unless a material ambiguity remains.",
+		"",
+		`Workshop topic: ${topic}`,
+		"",
+		"Discussion summary:",
+		summary,
+	].join("\n");
+}
+
 async function summarizeDiscussion(transcript: string, state: DiscussModeState, ctx: ExtensionContext): Promise<string> {
 	if (!transcript.trim()) {
 		return [
@@ -152,7 +199,7 @@ async function summarizeDiscussion(transcript: string, state: DiscussModeState, 
 			"Model unavailable, so no AI summary was generated.",
 			"",
 			"## Open questions",
-			"Re-run /end once a model is selected if you want an AI summary.",
+			"Re-run /discuss once a model is selected if you want an AI summary.",
 			"",
 			"## Next steps",
 			state.topic ? `Resume the discussion around: ${state.topic}` : "Resume the discussion if you want a fuller summary.",
@@ -217,18 +264,76 @@ export default function discussMode(pi: ExtensionAPI) {
 	pi.on("tool_call", (event, ctx) => {
 		const state = getActiveDiscussState(ctx.sessionManager.getBranch() as SessionEntry[]);
 		if (!state) return;
+		if (isAllowedDiscussTool(event.toolName)) return;
 		return {
 			block: true,
-			reason: `Discuss mode is active${state.topic ? ` for '${state.topic}'` : ""}. Stay conversational and use /end before doing tool-backed work.`,
+			reason: `Discuss mode is active${state.topic ? ` for '${state.topic}'` : ""}. '${event.toolName}' is blocked here; stick to conversational work plus lightweight read/research tools (read, ls, find, grep, web_search, code_search, fetch_content) or use /discuss before doing implementation work.`,
 		};
 	});
 
+	const endDiscussMode = async (ctx: ExtensionContext) => {
+		const branch = ctx.sessionManager.getBranch() as SessionEntry[];
+		const state = getActiveDiscussState(branch);
+		if (!state) {
+			ctx.ui.notify("Discuss mode is not active.", "info");
+			return;
+		}
+
+		ctx.ui.notify("Wrapping up discuss mode...", "info");
+		const transcript = buildTranscript(branch, state);
+		const summary = await summarizeDiscussion(transcript, state, ctx);
+
+		const endedState: DiscussModeState = {
+			...state,
+			active: false,
+			endedAt: Date.now(),
+			summary,
+		};
+		pi.appendEntry(DISCUSS_STATE_TYPE, endedState);
+		setDiscussStatus(ctx, undefined);
+
+		pi.sendMessage({
+			customType: DISCUSS_SUMMARY_TYPE,
+			content: `# Discuss summary${state.topic ? ` — ${state.topic}` : ""}\n\n${summary}`,
+			display: true,
+			details: {
+				startedAt: state.startedAt,
+				endedAt: endedState.endedAt,
+				topic: state.topic,
+			},
+		});
+		ctx.ui.notify("Discuss mode ended.", "success");
+
+		if (!ctx.hasUI) {
+			return;
+		}
+
+		const nextStep = (await ctx.ui.select(
+			"Discuss next step",
+			[...DISCUSS_NEXT_STEP_OPTIONS],
+		)) as DiscussNextStepOption | undefined;
+		if (!nextStep || nextStep === "Stop here") {
+			return;
+		}
+
+		if (nextStep === "Continue to /plan") {
+			pi.sendUserMessage("/plan");
+			pi.sendUserMessage(buildPlanKickoffFromDiscuss(state, summary));
+			ctx.ui.notify("Queued /plan with the discussion summary as kickoff context.", "success");
+			return;
+		}
+
+		pi.sendUserMessage("/mission init");
+		pi.sendUserMessage(buildMissionKickoffFromDiscuss(state, summary));
+		ctx.ui.notify("Queued /mission with the discussion summary as kickoff context.", "success");
+	};
+
 	pi.registerCommand("discuss", {
-		description: "Start conversational workshop mode (usage: /discuss [topic])",
+		description: "Toggle conversational workshop mode (usage: /discuss [topic])",
 		handler: async (args, ctx) => {
 			const existing = getActiveDiscussState(ctx.sessionManager.getBranch() as SessionEntry[]);
 			if (existing) {
-				ctx.ui.notify("Discuss mode is already active. Use /end when you're done.", "info");
+				await endDiscussMode(ctx);
 				return;
 			}
 
@@ -242,44 +347,16 @@ export default function discussMode(pi: ExtensionAPI) {
 
 			pi.appendEntry(DISCUSS_STATE_TYPE, state);
 			setDiscussStatus(ctx, state);
-			ctx.ui.notify(topic ? `Discuss mode on: ${topic}` : "Discuss mode on. Use /end when you want a summary.", "success");
-		},
-	});
+			ctx.ui.notify(topic ? `Discuss mode on: ${topic}` : "Discuss mode on. Use /discuss when you want a summary.", "success");
 
-	pi.registerCommand("end", {
-		description: "End discuss mode and summarize the workshop",
-		handler: async (_args, ctx) => {
-			const branch = ctx.sessionManager.getBranch() as SessionEntry[];
-			const state = getActiveDiscussState(branch);
-			if (!state) {
-				ctx.ui.notify("Discuss mode is not active.", "info");
-				return;
+			if (topic) {
+				if (ctx.isIdle()) {
+					pi.sendUserMessage(topic);
+				} else {
+					pi.sendUserMessage(topic, { deliverAs: "steer" });
+				}
 			}
-
-			ctx.ui.notify("Wrapping up discuss mode...", "info");
-			const transcript = buildTranscript(branch, state);
-			const summary = await summarizeDiscussion(transcript, state, ctx);
-
-			const endedState: DiscussModeState = {
-				...state,
-				active: false,
-				endedAt: Date.now(),
-				summary,
-			};
-			pi.appendEntry(DISCUSS_STATE_TYPE, endedState);
-			setDiscussStatus(ctx, undefined);
-
-			pi.sendMessage({
-				customType: DISCUSS_SUMMARY_TYPE,
-				content: `# Discuss summary${state.topic ? ` — ${state.topic}` : ""}\n\n${summary}`,
-				display: true,
-				details: {
-					startedAt: state.startedAt,
-					endedAt: endedState.endedAt,
-					topic: state.topic,
-				},
-			});
-			ctx.ui.notify("Discuss mode ended.", "success");
 		},
 	});
+
 }

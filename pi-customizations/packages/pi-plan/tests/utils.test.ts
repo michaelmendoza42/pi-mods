@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
 	buildImplementationPrefill,
 	findDuplicateId,
+	parsePlanModeEndChoice,
 	PLAN_MODE_END_OPTIONS,
 	PLAN_MODE_SUMMARY_PROMPT,
 	resolvePlanFilePath,
@@ -49,7 +50,29 @@ describe("findDuplicateId", () => {
 
 describe("plan mode review-style choices", () => {
 	test("exposes concise end options", () => {
-		expect(PLAN_MODE_END_OPTIONS).toEqual(["Exit", "Exit & summarize branch"]);
+		expect(PLAN_MODE_END_OPTIONS).toEqual([
+			"Exit",
+			"Exit & summarize branch",
+			"Exit & continue to /mission",
+			"Exit, summarize branch & continue to /mission",
+		]);
+	});
+
+	test("parses mission continuation choices", () => {
+		expect(parsePlanModeEndChoice("Exit")).toEqual({ summarizeBranch: false, continueToMission: false });
+		expect(parsePlanModeEndChoice("Exit & summarize branch")).toEqual({
+			summarizeBranch: true,
+			continueToMission: false,
+		});
+		expect(parsePlanModeEndChoice("Exit & continue to /mission")).toEqual({
+			summarizeBranch: false,
+			continueToMission: true,
+		});
+		expect(parsePlanModeEndChoice("Exit, summarize branch & continue to /mission")).toEqual({
+			summarizeBranch: true,
+			continueToMission: true,
+		});
+		expect(parsePlanModeEndChoice(undefined)).toBeNull();
 	});
 
 	test("includes summarize-on-navigation instructions", () => {

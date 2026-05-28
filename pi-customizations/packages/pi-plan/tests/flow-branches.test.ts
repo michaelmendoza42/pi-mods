@@ -384,6 +384,51 @@ describe("plan flow branches", () => {
 		expect(onPlanModeExited).toHaveBeenCalledWith({
 			planFilePath: "/plans/session.plan.md",
 			planText: "# Approved plan",
+			continueToMission: false,
+			summarizeBranch: true,
+		});
+	});
+
+	it("reports mission continuation when exiting plan mode into /mission", async () => {
+		const onPlanModeExited = vi.fn();
+		const stateManager = createStateManager({
+			version: 1,
+			active: true,
+			originLeafId: "origin-leaf",
+			planFilePath: "/plans/session.plan.md",
+			lastPlanLeafId: "old-leaf",
+		});
+		const { handler } = createRegisteredBindings(stateManager, onPlanModeExited);
+		const navigateTree = vi.fn(async () => ({ cancelled: false }));
+		const setEditorText = vi.fn();
+		const ctx = createContext({
+			navigateTree,
+			ui: {
+				getEditorText: () => "",
+				select: () => "Exit & continue to /mission",
+				setEditorText,
+			},
+			sessionManager: {
+				getLeafId: () => "planning-leaf",
+			},
+		});
+
+		planFileMocks.readPlanFile.mockResolvedValue("# Approved plan\n");
+
+		await handler("", ctx);
+
+		expect(navigateTree).toHaveBeenCalledWith(
+			"origin-leaf",
+			expect.objectContaining({
+				summarize: false,
+			}),
+		);
+		expect(setEditorText).not.toHaveBeenCalled();
+		expect(onPlanModeExited).toHaveBeenCalledWith({
+			planFilePath: "/plans/session.plan.md",
+			planText: "# Approved plan",
+			continueToMission: true,
+			summarizeBranch: false,
 		});
 	});
 

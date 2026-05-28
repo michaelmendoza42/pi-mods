@@ -6,7 +6,34 @@ export const PLAN_MODE_STATE_VERSION = 1;
 
 export type { PlanModeState };
 
-export const PLAN_MODE_END_OPTIONS = ["Exit", "Exit & summarize branch"] as const;
+export const PLAN_MODE_END_OPTIONS = [
+	"Exit",
+	"Exit & summarize branch",
+	"Exit & continue to /mission",
+	"Exit, summarize branch & continue to /mission",
+] as const;
+
+export type PlanModeEndOption = (typeof PLAN_MODE_END_OPTIONS)[number];
+
+export interface ParsedPlanModeEndChoice {
+	summarizeBranch: boolean;
+	continueToMission: boolean;
+}
+
+export function parsePlanModeEndChoice(choice: string | undefined): ParsedPlanModeEndChoice | null {
+	switch (choice) {
+		case "Exit":
+			return { summarizeBranch: false, continueToMission: false };
+		case "Exit & summarize branch":
+			return { summarizeBranch: true, continueToMission: false };
+		case "Exit & continue to /mission":
+			return { summarizeBranch: false, continueToMission: true };
+		case "Exit, summarize branch & continue to /mission":
+			return { summarizeBranch: true, continueToMission: true };
+		default:
+			return null;
+	}
+}
 
 export const PLAN_MODE_SUMMARY_PROMPT = `We are switching from a planning branch back to implementation work.
 Summarize this planning branch so implementation can begin immediately.

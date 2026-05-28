@@ -36,6 +36,8 @@ Plan mode ended.
 Plan saved to: /home/user/projects/app/session-abc.plan.md
 ```
 
+In this fork, exiting plan mode can also queue a handoff into `/mission` so the saved plan file becomes the kickoff artifact for the mission workflow.
+
 ## Installation / source-of-truth notes
 
 ### Michael's live setup
@@ -124,4 +126,4 @@ This fork now enters plan mode without a startup intake. The intended flow is: t
 - Ships raw TypeScript — no build step needed
 - The local package name is `@ifi/pi-plan-fork`, but `install.mjs` targets upstream `npm:@ifi/pi-plan`; the live repo-path setup bypasses that naming difference by loading this directory directly.
 - Plan mode stays on the current session branch; “branch” in older docs/UI referred to the session tree, not git
-- Plan mode does not automatically trigger implementation — it's for thinking, not coding
+- Plan mode can now hand off into `/mission`, but plain planning-only exits still work when you just want the plan file and review pass.
