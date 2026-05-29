@@ -41,6 +41,12 @@ How to use:
 - **Aliases:** work mode, risk mode, execution path
 - **Notes:** default to `Standard`, escalate after inspection if risk is higher than expected, and do not de-escalate without saying why. Mixed-risk work should usually use the highest justified mode unless the risky portion can be cleanly isolated.
 
+### Mission umbrella command
+- **Where:** `pi-customizations/packages/pi-mission-control/src/index.ts`, live slash command `/mission`
+- **Meaning:** the single top-level mission entrypoint that should accept the user's build/fix/solve goal directly, prompt for one when omitted in interactive mode, and hand that kickoff into the orchestrator without a separate `/mission init` message hop.
+- **Aliases:** mission kickoff command, mission entrypoint
+- **Notes:** `/mission dashboard` preserves the older board-first flow, while `/discuss` and `/plan` can hand off by sending one `/mission ...` message with kickoff context embedded in the args.
+
 ### Proof before handoff
 - **Where:** `pi-customizations/config/AGENTS.md`, `pi-customizations/config/PLAN.prompt.md`, `pi-customizations/packages/pi-plan/prompts/PLAN.prompt.md`, `pi-customizations/skills/mission-orchestrator/SKILL.md`
 - **Meaning:** a deliverable contract that forbids evidence-free completion claims for non-trivial work; agents must self-verify behavior and attach concrete proof before calling work ready.

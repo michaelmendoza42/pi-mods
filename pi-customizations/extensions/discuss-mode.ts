@@ -318,13 +318,12 @@ export default function discussMode(pi: ExtensionAPI) {
 
 		if (nextStep === "Continue to /plan") {
 			pi.sendUserMessage("/plan");
-			pi.sendUserMessage(buildPlanKickoffFromDiscuss(state, summary));
+			pi.sendUserMessage(buildPlanKickoffFromDiscuss(state, summary), { deliverAs: "followUp" });
 			ctx.ui.notify("Queued /plan with the discussion summary as kickoff context.", "success");
 			return;
 		}
 
-		pi.sendUserMessage("/mission init");
-		pi.sendUserMessage(buildMissionKickoffFromDiscuss(state, summary));
+		pi.sendUserMessage(`/mission ${buildMissionKickoffFromDiscuss(state, summary)}`);
 		ctx.ui.notify("Queued /mission with the discussion summary as kickoff context.", "success");
 	};
 

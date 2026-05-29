@@ -1,0 +1,46 @@
+{
+  "name": "pi-mission-control",
+  "version": "0.1.2",
+  "description": "Visual mission orchestration extension for pi with agent hierarchy and durable state",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nelsonPires5/pi-mission-control.git"
+  },
+  "keywords": [
+    "pi-package"
+  ],
+  "license": "MIT",
+  "author": "",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@mariozechner/pi-agent-core": "*",
+    "@mariozechner/pi-ai": "*",
+    "@mariozechner/pi-coding-agent": "*",
+    "@mariozechner/pi-tui": "*",
+    "@sinclair/typebox": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.39",
+    "typescript": "^5.9.3"
+  },
+  "files": [
+    "src",
+    "dist",
+    "agents",
+    "skills",
+    "templates",
+    "README.md"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  }
+}

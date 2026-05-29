@@ -176,7 +176,9 @@ describe("plan extension", () => {
 					message: expect.stringContaining("/skill:review-plan Review the active plan file"),
 					options: { deliverAs: "followUp" },
 				}),
-				expect.objectContaining({ message: "/mission init" }),
+				expect.objectContaining({
+					message: expect.stringContaining("/mission Mission kickoff context from a completed /plan pass."),
+				}),
 				expect.objectContaining({
 					message: expect.stringContaining(`Plan file: ${planFilePath}`),
 				}),

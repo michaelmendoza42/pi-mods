@@ -214,8 +214,7 @@ export default function (pi: ExtensionAPI) {
 				return;
 			}
 
-			pi.sendUserMessage("/mission init");
-			pi.sendUserMessage(buildMissionKickoffFromPlan(planFilePath));
+			pi.sendUserMessage(`/mission ${buildMissionKickoffFromPlan(planFilePath)}`);
 		},
 		stateManager,
 	});
