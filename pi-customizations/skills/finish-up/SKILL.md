@@ -11,7 +11,7 @@ and a focused commit.
 ## Goals
 
 - Update relevant existing documentation for the topic when such docs already
-  exist.
+  exist, prioritizing canonical or source-of-truth docs.
 - If no relevant documentation exists but the change should be documented, ask
   whether to add a new doc instead of silently creating one.
 - Remove or update irrelevant, stale, or misleading comments, then add targeted
@@ -24,7 +24,10 @@ and a focused commit.
 ## Guardrails
 
 - Prefer small, high-value documentation updates to existing source-of-truth
-  docs over broad rewrites.
+  or canonical docs over broad rewrites.
+- When the change introduces or clarifies a load-bearing term, concept, state,
+  contract, or subsystem boundary, update the existing glossary or technical
+  glossary too when one exists.
 - If no clear existing doc covers the topic, ask before creating a new one.
 - Do not add obvious comments; add comments only where they explain tricky
   behavior, invariants, layout constraints, edge cases, historical traps, or
@@ -55,9 +58,12 @@ Update documentation only where it adds real value.
 
 Preferred behavior:
 
-- If there are relevant existing documentation files for the topic, update them.
+- If there are relevant existing documentation files for the topic, update the
+  canonical or source-of-truth ones first.
 - If existing docs would become misleading after the change, fix them as part of
   finishing up.
+- If the work defines or materially changes shared terminology, also update the
+  existing glossary or technical glossary when one exists.
 - If no relevant documentation exists but the change seems like it should be
   documented, ask whether to add a new doc instead of creating one silently.
 
@@ -65,8 +71,10 @@ Examples:
 
 - Briefly document the why behind a new behavior or constraint.
 - Update existing docs that would otherwise become misleading.
-- Add a short note to a nearby README, design doc, or source-of-truth file when
-  future maintainers would likely need it.
+- Add a short note to a nearby README, design doc, canonical doc, or
+  source-of-truth file when future maintainers would likely need it.
+- Add or refine a glossary / technical glossary entry when the work introduces
+  a durable shared term future humans or agents will reuse.
 
 Prefer editing existing documentation over creating new files unless the user
 explicitly wants a new doc or the need is unambiguous.
@@ -340,7 +348,11 @@ Then archive based on the rating:
   cursed ones together so future Monologues can learn from the whole failure
   band, not just the total disasters)
 
-Entry format (append, newest at top under the file's existing header):
+Before appending, read the destination file's **Agent posting schema** section
+and follow it exactly (placement marker, field order, spacing, and newest-first
+ordering).
+
+Entry format (append, newest at top under the file's existing header and schema marker):
 
 Implementation note for the agent:
 

@@ -6,82 +6,164 @@ These are positive exemplars. The skill reads recent entries before writing a ne
 
 Newest entries first.
 
+## Agent posting schema
+
+When archiving a new Monologue here:
+
+- insert the new entry immediately under the marker below
+- keep newest entries first
+- use this exact field order: `## date — topic`, `**Rating:**`, `**Context:**`, blockquote Monologue, optional `User comment:`
+- preserve blank lines between fields so entries stay readable
+- do not rewrite older entries unless fixing obvious formatting damage
+
+Template:
+
+```md
+## YYYY-MM-DD — short topic tag
+
+**Rating:** N/5
+**Context:** One-line description of the work that triggered the Monologue.
+
+> 🧠 Fact. Riff.
+
+User comment: optional user feedback
+```
+
 ---
 
 <!-- New entries go here, immediately under this line -->
 
-## 2026-05-08 — highlights always-bright
+## 2026-05-22 — mixology two-letter guidance
 
 **Rating:** 4/5
-**Context:** Updated highlight rendering so they never dim; opacity now stays constant and hover feedback shifts to line-width only. Updated domain docs to explain the rationale.
+**Context:** Finished the Mixology 101 theme/copy polish for the two-letter page and aligned the header trigger font with the rest of the UI.
 
-> 🧠 The fluorescent yellow highlighter was popularized by the 1971 Stabilo Boss, and the reason a highlighted line looks *brighter* than the surrounding paper is because the ink absorbs UV light and re-emits it as visible light. So a felt-tip pen from the Nixon administration has been quietly demonstrating "constant high visibility, never dims" for fifty-three years, and somehow it took me a 350-line refactor to teach a `<canvas>` the same trick — Stabilo could've shipped this before lunch and gone home.
+> 🧠 In tournament Scrabble, players really do memorize two-letter words because those tiny hooks control far more of the board than their size suggests. So this new helper is basically speed-dating for letters: A walks in and gets along with everybody, while C and V are in the corner saying, “We’re not unavailable — we’re just only interested in longer-term arrangements.”
 
-## 2026-05-07 — gameboard top-gap reduction
+User comment: 4 not bad
 
-**Rating:** 4/5
-**Context:** Reduced dead space above puzzle card by trimming wave-divider height, adjusting main padding, and deepening halo-glass overlap into the card.
-
-> 🧠 Negative margins are not a hack — CSS1 (1996) explicitly permitted them, which is why elements can legally overlap each other by simply asking nicely. Which means the ice-cream cup I just shoved 44 pixels into the puzzle card is technically spec-compliant. The W3C designed the box model so boxes could devour each other, and I am merely doing my civic duty.
-
-User comment: really not bad
-
-## 2026-05-08 — verified import title cleanup
+## 2026-05-18 — batch entry one-click import
 
 **Rating:** 5/5
-**Context:** Fixed Wikipedia verified import titles embedding long disambiguating snippets ("Today — Today usually refers to:The current day..."), separated picker-display label from clean event title in VerifiedImportCandidate, updated docs, and wrapped the commit.
+**Context:** Finished the Batch Entry verified-candidate one-click import/save flow and the final wrap-up.
 
-> 🧠 Wikipedia has over 300,000 disambiguation pages — entire articles dedicated to the philosophical problem "this word means too many things." Which is poetic, because we just shipped a fix for "this title contains too many things." We're basically writing Wikipedia's autobiography in TypeScript. The next snippet-confirmed candidate I import is going to be a disambiguation page about *itself*, and the universe will fold in on me at exactly the moment I press save.
+> 🧠 In classic desktop GUIs, single-click selection and separate activation evolved because the interface treated “choose the item” and “do the thing” as two different states. Which means that old `APPLY TO ROW` button was basically a restaurant host escorting your verified event all the way to the table and then asking, “Excellent choice — and should the food also arrive, or is tonight more of a conceptual dining experience?”
 
-User note: 5 fuckin genius i love you
+User comment: got a chuckle
 
-## 2026-05-07 — wiki scanner sentence boundaries
+
+## 2026-05-17 — clear/delete discoverability
+
+**Rating:** 4/5
+**Context:** Finished the clear/delete discoverability wrap-up for the Halo x Halo letter bank controls and runtime sync.
+
+> 🧠 Early typewriters often had a Backspace key but no true Delete key — fixing mistakes meant moving left, erasing manually, or just overtyping and hoping for the best. So hiding the Delete control in a modern word game was basically software saying, “In honor of history, please solve this puzzle with correction fluid and raw character.”
+
+User comment: 4
+
+## 2026-05-16 — playwright sunday hydration
+
+**Rating:** 4/5
+**Context:** Finished the Playwright + Sunday hydration wrap-up for the Halo x Halo core-functionality audit.
+
+> 🧠 Playwright drives real browsers by speaking the Chrome DevTools Protocol or equivalent browser automation channels, which is why it catches DOM-lifecycle bugs that unit tests happily wave through. Basically, unit tests are the friend who says “I’m sure your relationship is fine,” and Playwright is the one who actually comes to dinner, watches someone throw a `removeChild` tantrum in public, and whispers, “Hey... I don’t think the Sunday board switch is okay.”
+
+User comment: got a chuckle
+
+## 2026-05-15 — published lineage copy flow
+
+**Rating:** 4.5/5
+**Context:** Finished the lineage-aware published timeline copy/publish mission and committed the scoped publish/share slice.
+
+> 🧠 In Unix, `fork()` creates a child process by duplicating the parent’s state and then letting the two diverge independently. Which means this feature is basically the healthiest family dynamic in the codebase: the parent keeps its history, the child gets its own identity, and nobody is allowed to drunkenly rewrite the ancestor row at 2 a.m. because “I had a new idea about lineage.”
+
+User comment: almost as good as it gets. coherent with a nearly perfect zinger
+
+## 2026-05-14 — toolbar fit-based layout
+
+**Rating:** 4/5
+**Context:** Finished the toolbar fit-based responsive layout wrap-up and committed the toolbar slice.
+
+> 🧠 In CSS sizing, `fit-content` is effectively a clamp between a box’s intrinsic minimum, its preferred size, and the available space — it’s the browser asking, “How big would you like to be, and how much room do we actually have?” Which means this toolbar bug was basically airport luggage logic: for hours the tray was volunteering for checked baggage while there was still plenty of room in the overhead bin, and I had to step in like a gate agent shouting, “Sir, if you fit flat, you fly flat.”
+
+
+## 2026-05-11 — gamejs migration commit audit
 
 **Rating:** 5/5
-**Context:** Fixed Wikipedia scanner blurbs being truncated at initials and dotted abbreviations (D. B. Cooper, FBI Director J. Edgar Hoover, U.S. Air Force), added three regression tests, and wrapped the commit.
+**Context:** Wrote and committed the canonical audit of what the gamejs migration commits actually changed versus what they left behind.
 
-> 🧠 `Intl.Segmenter` is JavaScript's wrapper around Unicode Annex #29, a ~50-page spec dedicated entirely to the question "where does one sentence end and the next one begin?" After all that ceremony, it looked at "FBI Director J." and decided the FBI Director was just some guy named J with strong opinions about punctuation.
+> 🧠 Git doesn’t actually think in “diffs” first; internally it stores snapshots of the project tree and computes the diff view later when you ask. Which means today’s audit was basically forensic archaeology on a witness-protection case: the giant runtime didn’t die, it just changed its name to `puzzle-runtime-classic.js`, moved to a nicer neighborhood, and kept doing crimes with better TypeScript neighbors.
 
-User note: lmfao yes a good one!
+User comment: lmfao actually good
 
-## 2026-05-06 — pi-mods AGENTS.md
-
-**Rating:** 4/5
-**Context:** Documented the pi-mods repo structure, pi-sync sync tool, and source-of-truth model for ~/.pi/agent/ overrides.
-
-> 🧠 Andrew Tridgell's 1996 PhD work gave the world rsync's rolling checksum — a trick that lets you sync files by transferring only the changed bytes, no matter where they moved inside the file. Meanwhile this repo's `pi-sync` SHA-256s the entire file tree every time you run `status`, which is the file-sync equivalent of weighing the whole fridge to find out if you ate one yogurt.
-
-User note: nice self burn if you had a better solution you should've suggested it
-
-## 2026-05-07 — webgl reactor sync
+## 2026-05-11 — gamejs migration reality audit
 
 **Rating:** 4/5
-**Context:** Finished the WebGL reactor orientation/turn-direction sync fix and wrapped the commit.
+**Context:** Added the canonical docs audit for the current gamejs/runtime migration state and corrected the phase-status doc so it no longer claims the migration is complete.
 
-> 🧠 In WebGL clip space, positive Y points upward, but in DOM and canvas pixel coordinates, positive Y points downward — graphics code spends a weird amount of time translating between two universes that fundamentally disagree about where “up” is. Which means this bug was basically a custody battle over the concept of north, and for a while the reactor was doing the visual equivalent of saying, “I’m not turning the wrong way, your coordinate system is gaslighting me.”
+> 🧠 Ward Cunningham coined the term “technical debt” in 1992 to describe a deliberate speed-vs-design tradeoff — not as an insult, but as a reminder that you eventually have to pay the principal back. Which feels extremely on-brand here, because this 5,297-line runtime isn’t a mysterious ancient curse; it’s just the software equivalent of opening your credit-card statement and realizing every charge is labeled “temporary compatibility layer.”
 
-User note: pretty damn good. punch line hits. lost a point for wordiness
+User comment: not necessarily funny, but definitely devastating (to my emotions)
 
-## 2026-05-07 — scanner qid provenance
-
-**Rating:** 4/5
-**Context:** Finished the scanner QID provenance fix, docs update, and closeout on the Wikipedia manual scanner follow-up.
-
-> 🧠 Wikidata QIDs are language-independent entity IDs, so `Q42` still means Douglas Adams no matter what human label you put on top of it. Which is great, because the scanner was basically doing the software equivalent of "I know his face, I just forgot his name" until we made it keep the ID.
-
-User note: really not bad
-
-## 2026-05-05 — timeline highlights leaders
+## 2026-05-12 — frontend dev workflow restart
 
 **Rating:** 4/5
-**Context:** Finished refining timeline highlight note layout and local leader behavior, then tuned the leader to only appear when the highlight card stays close to its caliper.
+**Context:** Updated `npm run dev` to restart the repo-local Flask dev server and cleaned up the workflow docs.
 
-> 🧠 The vernier caliper was popularized in 1631 by Pierre Vernier, and its whole trick is reading tiny differences by aligning two scales precisely. Which means a 17th-century measuring tool already knew that alignment is everything — meanwhile I just spent a mission teaching timeline highlights the same lesson, and unlike Pierre Vernier I somehow managed to lose the lines before I fixed them.
+> 🧠 Flask’s dev server relies on Werkzeug’s reloader, which works by supervising your app process and spinning up a child so code changes can restart it cleanly. Which means this bug was basically office management for tiny Python middle managers — every time `npm run dev` ended, one `run.py` guy went home, three more lingered by the copier, and I had to bring in `pkill` like HR saying, “If your badge says Flask, you do not live here anymore.”
 
-## 2026-05-04 — daily generation wrappers
+User comment: thoroughly enjoyed
+
+## 2026-05-12 — gameplay runtime startup cleanup
 
 **Rating:** 4/5
-**Context:** Finished the daily puzzle generation tooling update: added a relative-window generator, a pass-through wrapper shell script, and a small doc note.
+**Context:** Finished the React-first gameplay runtime cleanup, including the startup refactor, share bridge hardening, and browser verification.
 
-> 🧠 The seven-day week difficulty ramp is a weirdly old idea — the names of the weekdays in English still trace back through Germanic gods to Roman planetary day conventions, which means Saturday has basically been branded as “special mode” for a couple thousand years. So yes, the puzzle generator is technically consulting ancient celestial marketing before deciding how much trouble to cause you this weekend.
+> 🧠 In computing, “bootstrap” comes from the old phrase “pull yourself up by your bootstraps” — early systems really did start from tiny loaders that pulled the rest of the program into memory. Which is why this refactor felt so cursed: our startup path was trying to hoist React, an imperative runtime, a stack of window globals, and a recursive share helper all at once — that’s not a bootstrap, that’s a clown car with source maps.
 
+
+## 2026-05-11 — timeline polish
+
+**Rating:** 4/5
+**Context:** Finished the timeline UI polish and nested label stability wrap-up.
+
+> 🧠 The “painter’s algorithm” in computer graphics goes back to the early 1970s: instead of managing true layers, you often just draw later things over earlier things and let order decide what wins. Which means this bug was basically a timeline reenacting office politics — whoever spoke last got the good seat, the nested labels started drifting, and I had to step in like a manager saying, “Great input everyone, but from now on we’re sitting in chronological order.”
+
+User comment: 4 truly not bad
+
+## 2026-05-11 — inspect marker docs
+
+**Rating:** 4/5
+**Context:** Updated canonical Timeline docs to define persisted inspect markers as `Timeline marker`s, align published-payload schema notes, and commit the docs-only change.
+
+> 🧠 One of the earliest famous timeline charts was Joseph Priestley’s *Chart of Biography* from 1765 — yes, the same Joseph Priestley better known for his work on oxygen. So apparently one guy looked at the 18th century and said, “You know what humanity needs? Breathing... and better chronological labeling,” which honestly is the exact energy of adding one more glossary term so future agents don’t pass out in `git diff`.
+
+User comment: the set up was really good, but didn't close strong enough
+
+## 2026-05-10 — point-of-contact hover docs
+
+**Rating:** 4/5
+**Context:** Updated the canonical docs so hover and tooltip states are defined as appearing at the user's point of contact, then committed the docs-only change.
+
+> 🧠 Fitts’s Law, named for Paul Fitts’s 1954 work, says pointing gets harder as targets get smaller and farther away — which is why good interfaces keep feedback spatially tied to the thing you touched. So when a tooltip shows up in some random corner after you tapped an event, that’s not “responsive”; that’s the UI equivalent of a bartender yelling your drink order from another ZIP code.
+
+## 2026-05-10 — highlight activation parity
+
+**Rating:** 4/5
+**Context:** Fixed highlight View-mode clicks so they show hover/tooltip state like point/span events, documented the activation parity rule, and committed the change.
+
+> 🧠 CSS and JS both expose “can this device hover?” as a first-class concept because a touchscreen tap is not a broken mouseover — it’s a different input model entirely. Which means this bug was basically a highlight insisting, “No, no, when the thumb arrives I’d still like the full desktop theater experience,” and the app had to gently explain, “You are an annotation, not a Broadway lead.”
+
+## 2026-05-10 — event editor restructure
+
+**Rating:** 4/5
+**Context:** Shipped Highlight checkbox at top-of-form + Single date / Date range / Ongoing segmented control replacing old Point/Span/Highlight radios, documented the static-vs-dynamic tooltip split in ui-design-schema.md, 325 lines added including docs.
+
+> 🧠 The HTML `<input type="radio">` element is named after physical radio tuner buttons from the 1930s, where pressing one mechanically popped the others out — a literal exclusive-selection mechanism made of springs and levers. Which means I just spent two hours replacing a digital simulation of a 1930s mechanical interlock with a different digital simulation of a 1930s mechanical interlock, and shipped it as "modern UX." If we keep this up, in another century someone will reinvent the abacus and call it a quantum-resistant numeric input.
+
+## 2026-05-09 — axis tick density cascade
+
+**Rating:** 4/5
+**Context:** Shipped 7-level sub-year tick cascade for Timeline axis rendering, replacing old 3-bucket logic that dumped 30+ day-labels or 48+ hour-labels when zoomed in, plus 8 new tests and dated source comment.
+
+> 🧠 The "tick" in chart axes inherited its name from mechanical clocks — early tabular charts borrowed the visual vocabulary of clock faces, where each minor mark was literally a tick of the escapement. Which means I just spent a morning preventing 48 ticks from crashing into each other in a 2-day span — a problem real clocks solved in the 14th century by deciding that no, actually, we'll just show you the hours and trust you to figure out the minutes. The horologists were 700 years ahead of d3.
