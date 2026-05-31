@@ -109,18 +109,23 @@ Practical rule:
 ## Proof before handoff
 
 - Do not claim work is `finished`, `done`, `should work`, or `I think it works` when the claim is based only on code inspection.
-- For non-trivial work, use status language that reflects evidence: `implemented`, `self-verified`, `ready for review`, or `blocked`.
+- For non-trivial work, use status language that reflects evidence: `implemented`, `ready for review`, or `blocked`.
+- `implemented` means code changed but the proof bundle is still incomplete; do not present it as verified.
 - If a change affects runtime behavior, UI, UX, layout, styling, or integrations, verify the real behavior in the running app or closest realistic harness before handoff.
 - If a human would normally open the app or run the flow to inspect the result, the agent should do that too.
 - Prefer browser/runtime evidence over assumption: use Chrome DevTools MCP, Playwright, screenshots, console checks, network checks, and targeted tests when they materially reduce uncertainty.
+- For UI, UX, layout, styling, or browser-behavior work, do not use a bare `Status: self-verified` claim. `ready for review` requires concrete browser proof in `Screenshot:` or `Playwright:`: a screenshot path/attachment, or a Playwright test/spec plus its pass output or artifact path.
+- If the required browser proof is missing and there is no real blocker, the status stays `implemented`, not `ready for review`.
 - If verification reveals issues, fix them and re-run verification before handoff unless genuinely blocked.
 - If verification is blocked by auth, missing data, environment failure, or app startup issues, report `blocked`, explain what was attempted, and state exactly what remains unverified.
 - Trivial pure-text or narrow internal code edits may use lightweight verification, but any user-visible or behavior-changing work must include runtime evidence.
 - Default handoff format for non-trivial work:
-  - `Status:` implemented / self-verified / ready for review / blocked
+  - `Status:` implemented / ready for review / blocked
   - `Changed:` what was changed
   - `Verified:` flows, tests, or checks that were run
-  - `Evidence:` screenshots, console/network summary, test output, or other artifacts
+  - `Screenshot:` attachment/path, or `none — <reason>`
+  - `Playwright:` spec/output/artifact path, or `not used — <reason>`
+  - `Additional evidence:` console/network summary, test output, or other concrete artifacts
   - `Issues fixed during self-review:` what was found and corrected before handoff
   - `Remaining concerns:` anything still uncertain or blocked
 - Missing required evidence means the work is not ready for review yet.

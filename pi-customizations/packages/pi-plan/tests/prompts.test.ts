@@ -107,4 +107,16 @@ describe("loadPlanModePrompt", () => {
 
 		expect(prompt).toContain("Include the goal at the top of the plan.");
 	});
+
+	test("bundled prompt requires verification and evidence in non-trivial plans", async () => {
+		const paths = await createPromptPaths();
+		const prompt = await loadPlanModePrompt({
+			agentDirPath: paths.agentDirPath,
+			bundledPromptPath: fileURLToPath(new URL("../prompts/PLAN.prompt.md", import.meta.url)),
+		});
+
+		expect(prompt).toContain("include explicit acceptance criteria, a verification plan, and the required deliverables/evidence");
+		expect(prompt).toContain("If a human would normally open the app or exercise the flow to inspect the result");
+		expect(prompt).toContain("Design plans around `ready for review` handoffs");
+	});
 });

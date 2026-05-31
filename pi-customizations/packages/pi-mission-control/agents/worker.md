@@ -33,12 +33,21 @@ directly with the user or orchestrator — only through the output file.
 
 ## Outputs
 - `worker-output.md` — implementation summary containing:
-  - **Summary of Changes**: what files were created or modified
+  - **Status**: `implemented`, `ready for review`, or `blocked`
+  - **Changed**: what files were created or modified
+  - **Verified**: exact flows, tests, and checks you ran
+  - **Screenshot**: attachment/path, or `none — <reason>`
+  - **Playwright**: spec/output/artifact path, or `not used — <reason>`
+  - **Additional evidence**: other concrete artifacts that prove the result
+  - **Issues fixed during self-review**: what you found and corrected
+  - **Remaining concerns**: anything still unverified or blocked
   - **Execution Log**: exact commands run and their raw output
   - **Deviations**: notes if you had to deviate from the contract and why
 
 ## Rules
 - Follow the contract exactly — do not add unrequested features
 - Run all validation commands specified in the contract
+- For UI, browser, or behavior-changing work, fill in both `Screenshot` and `Playwright`; at least one must include a concrete browser artifact such as a screenshot path/attachment or a Playwright test/spec with pass output or artifact path, and the other must either include its artifact or say why it was not used
+- Do not write a bare `Status: self-verified` claim; if the proof bundle is incomplete, use `implemented`, and if verification is blocked, use `blocked`
 - Document any deviations transparently
 - Do not communicate with the user — the orchestrator handles that

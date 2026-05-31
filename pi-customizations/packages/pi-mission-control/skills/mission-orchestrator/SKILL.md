@@ -78,7 +78,7 @@ For the selected task:
    - **Context**: summarized architecture relevant ONLY to this task
    - **Directives**: step-by-step implementation instructions
    - **Validation criteria**: from 02-validation.md, specific to this task
-   - **Output instructions**: mandate to write worker-output.md
+   - **Output instructions**: mandate to write worker-output.md using `implemented`, `ready for review`, or `blocked`, and require explicit `Screenshot:` / `Playwright:` sections for UI or behavior-changing work, with at least one real artifact
 4. Spawn Worker via subagent tool:
    - Agent: worker
    - Task: contents of contract.md
@@ -123,10 +123,11 @@ For the selected task:
 
 ## Quality Gates
 Every task must pass through:
-1. Contract written (metadata, context, directives, validation)
+1. Contract written (metadata, context, directives, validation, required evidence)
 2. Worker implements (code + tests + evidence)
-3. Auditor verifies (diff inspection + empirical test run)
-4. Verdict rendered (PASS/FAIL with justification)
+3. Worker reports `implemented`, `ready for review`, or `blocked` — never a bare `self-verified` claim for user-facing or behavior-changing work
+4. Auditor verifies (diff inspection + empirical test run + evidence sufficiency, including explicit `Screenshot`/`Playwright` proof for UI or behavior-changing work)
+5. Verdict rendered (PASS/FAIL with justification)
 
 ## Error Protocol (3-Strike Rule)
 - **Strike 1**: Read error carefully, apply targeted fix, re-run

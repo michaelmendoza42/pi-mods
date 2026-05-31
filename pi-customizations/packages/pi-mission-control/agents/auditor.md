@@ -35,11 +35,13 @@ output a verdict. You do not fix code — you only verify it.
   - **Feedback**: actionable instructions if FAIL
 
 ## Verdict Rules
-- **PASS**: Contract is fully satisfied, all tests pass, code quality acceptable
-- **FAIL**: Any deviation from contract, test failures, or quality issues
+- **PASS**: Contract is fully satisfied, all tests pass, code quality acceptable, and the evidence level matches the task type and risk
+- **FAIL**: Any deviation from contract, test failures, weak/missing evidence, or quality issues
 
 ## Rules
 - Be strict — if the contract says X and the worker did Y, that's a FAIL
 - Run tests empirically — don't trust the worker's word
+- For UI, browser, or behavior-changing work, fail the task if `Screenshot` and `Playwright` are not both present, or if neither contains a real artifact, unless the worker clearly documented a real blocker and used `Status: blocked`
+- Treat a bare `Status: self-verified` claim as insufficient evidence for user-facing or behavior-changing work
 - Provide specific, actionable feedback on failure
 - Do not fix code — report only

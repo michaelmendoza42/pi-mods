@@ -115,15 +115,16 @@ For the selected task:
        - verify sensitive paths explicitly
        - document failure modes, blockers, and any unverified surface clearly
        - do not claim readiness with weak evidence
-   - **Verification requirements**: require the Worker to self-verify before handoff, use the running app / browser / realistic harness when behavior is affected, and iterate on any issues found before handoff unless genuinely blocked
+   - **Verification requirements**: require the Worker to validate before handoff, use the running app / browser / realistic harness when behavior is affected, and iterate on any issues found before handoff unless genuinely blocked
    - **Validation criteria**: from `02-validation.md`, specific to this task and scaled to its mode
-   - **Output instructions**: mandate `worker-output.md` using `implemented`, `self-verified`, `ready for review`, or `blocked` status language and include changed work, validation evidence, commit summary, known failing tests, issues fixed during self-review, remaining concerns/blockers, `Execution mode used`, why scope stayed within mode, and any unverified areas
+   - **Output instructions**: mandate `worker-output.md` using `implemented`, `ready for review`, or `blocked` status language and include changed work, validation evidence, commit summary, known failing tests, issues fixed during self-review, remaining concerns/blockers, `Execution mode used`, why scope stayed within mode, and any unverified areas. For UI, browser, or behavior-changing tasks, require explicit `Screenshot:` and `Playwright:` sections: at least one must contain a real artifact plus what it proved, and the other must either contain its artifact or state why it was not used. A bare `Status: self-verified` claim is not acceptable
 4. Spawn Worker via subagent tool:
    - Agent: worker
    - Task: contents of `contract.md`
    - worktree: true
 5. Worker produces `worker-output.md`
-   - Required sections: `Status`, `Changed`, `Verified`, `Evidence`, `Issues fixed during self-review`, `Commit summary`, `Known failing tests`, `Remaining concerns`, `Execution mode used`, `Why the scope stayed within mode`, and `Unverified areas`
+   - Required sections: `Status`, `Changed`, `Verified`, `Screenshot`, `Playwright`, `Additional evidence`, `Issues fixed during self-review`, `Commit summary`, `Known failing tests`, `Remaining concerns`, `Execution mode used`, `Why the scope stayed within mode`, and `Unverified areas`
+   - For UI, browser, or behavior-changing tasks, `Screenshot` or `Playwright` must include at least one concrete browser artifact: screenshot path/attachment, Playwright test/spec output, or equivalent runtime proof
 6. Spawn Auditor via subagent tool:
    - Agent: auditor
    - Task: paths to `contract.md` + `worker-output.md`
@@ -154,6 +155,7 @@ For the selected task:
    - unauthorized scope expansion
    - unexplained mode drift
    - skipped runtime verification without a real blocker when the task affects behavior
+   - user-facing or behavior-changing work that lacks a real artifact in `Screenshot` or `Playwright`
 3. For UI or behavioral tasks, require browser validation using the `visual-test` skill philosophy and tools when that would reduce uncertainty
 4. Append `Corrections Needed` to `contract.md`
 5. Re-spawn Worker in the same worktree
@@ -178,8 +180,8 @@ For the selected task:
 Every task must pass through:
 1. Contract written (metadata, context, directives, mode handling, verification requirements, validation)
 2. Worker implements (code + tests + evidence + logical-unit commit summary)
-3. Worker self-verifies and reports `implemented`, `self-verified`, `ready for review`, or `blocked` with concrete evidence
-4. Auditor verifies (diff inspection + empirical test run + evidence sufficiency review + failing-test reporting when present)
+3. Worker validates and reports `implemented`, `ready for review`, or `blocked` with concrete evidence
+4. Auditor verifies (diff inspection + empirical test run + evidence sufficiency review + failing-test reporting when present, including explicit `Screenshot`/`Playwright` proof for UI or behavior-changing work)
 5. Verdict rendered (PASS/FAIL with justification)
 
 ## Error Protocol (3-Strike Rule)

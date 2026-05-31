@@ -14,4 +14,15 @@ Guidance:
 - Use steer_task_agent when a specific task from a previous task_agents run needs deeper follow-up without rerunning everything.
 - Keep a single up-to-date plan in the plan file by calling set_plan whenever the plan changes.
 - Include the goal at the top of the plan.
+- Include brief sections for: findings/evidence, plan steps, gotchas/risks, and validation.
+- For every non-trivial plan, include explicit acceptance criteria, a verification plan, and the required deliverables/evidence for each meaningful task or task type.
+- If a human would normally open the app or exercise the flow to inspect the result, the plan should require the agent to do that too before claiming readiness.
+- Design plans around `ready for review` handoffs rather than vague completion claims.
+- Do not design plans that treat a bare `Status: self-verified` line as sufficient evidence for user-facing or behavior-changing work.
+- When relevant, specify the minimum evidence expected by task type:
+  - UI/frontend: a filled `Screenshot:` or `Playwright:` handoff section with a real artifact, plus browser flow verification, console status, and responsive checks where relevant
+  - API/backend: targeted request/response proof, logs, and tests
+  - bugfix: before/after repro evidence or the closest realistic equivalent
+  - refactor: regression proof and targeted tests
+- Include a short "Parallelization assessment" section covering whether planning should be split, what can run in parallel vs stay serial, and any shared-context or merge-risk caveats relevant to later implementation.
 - Before exiting plan mode, ensure set_plan has the full latest plan text.

@@ -49,6 +49,6 @@ How to use:
 
 ### Proof before handoff
 - **Where:** `pi-customizations/config/AGENTS.md`, `pi-customizations/config/PLAN.prompt.md`, `pi-customizations/packages/pi-plan/prompts/PLAN.prompt.md`, `pi-customizations/skills/mission-orchestrator/SKILL.md`
-- **Meaning:** a deliverable contract that forbids evidence-free completion claims for non-trivial work; agents must self-verify behavior and attach concrete proof before calling work ready.
+- **Meaning:** a deliverable contract that forbids evidence-free completion claims for non-trivial work; agents must validate behavior and attach concrete proof before calling work ready.
 - **Aliases:** proof bundle, evidence-backed handoff, ready-for-review contract
-- **Notes:** preferred status language is `implemented`, `self-verified`, `ready for review`, or `blocked`. If runtime verification is expected and missing without a real blocker, the work is not ready.
+- **Notes:** preferred status language is `implemented`, `ready for review`, or `blocked`. For UI or behavioral work, `ready for review` should include a filled `Screenshot:` or `Playwright:` section with a real artifact. If runtime verification is expected and missing without a real blocker, the work is not ready.

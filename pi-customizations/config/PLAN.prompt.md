@@ -51,9 +51,10 @@ Guidance:
 - For every non-trivial plan, include explicit acceptance criteria, a verification plan, and the required deliverables/evidence for each meaningful task or task type.
 - If a human would normally open the app or exercise the flow to inspect the result, the plan should require the agent to do that too before claiming readiness.
 - Design plans around `ready for review` handoffs rather than vague completion claims.
+- Do not design plans that treat a bare `Status: self-verified` line as sufficient evidence for user-facing or behavior-changing work.
 - In `plan steps`, explicitly map every user-listed item to one or more concrete steps so no requested item is left unplanned.
 - When relevant, specify the minimum evidence expected by task type:
-  - UI/frontend: screenshots, browser flow verification, console status, and responsive checks where relevant
+  - UI/frontend: a filled `Screenshot:` or `Playwright:` handoff section with a real artifact, plus browser flow verification, console status, and responsive checks where relevant
   - API/backend: targeted request/response proof, logs, and tests
   - bugfix: before/after repro evidence or the closest realistic equivalent
   - refactor: regression proof and targeted tests
