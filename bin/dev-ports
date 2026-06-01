@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -50,19 +51,19 @@ WEB_MARKERS = {
     "@storybook/sveltekit",
     "@tanstack/start",
 }
-SCRIPT_MARKERS = (
-    "vite",
-    "next dev",
-    "astro dev",
-    "nuxt dev",
-    "nuxi dev",
-    "svelte-kit",
-    "remix dev",
-    "react-scripts start",
-    "ng serve",
-    "gatsby develop",
-    "webpack serve",
-    "parcel",
+SCRIPT_PATTERNS = (
+    re.compile(r"(^|[^a-z0-9_-])vite($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])next\s+dev($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])astro\s+dev($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])nuxt\s+dev($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])nuxi\s+dev($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])svelte-kit($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])remix\s+dev($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])react-scripts\s+start($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])ng\s+serve($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])gatsby\s+develop($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])webpack\s+serve($|[^a-z0-9_-])"),
+    re.compile(r"(^|[^a-z0-9_-])parcel($|[^a-z0-9_-])"),
 )
 CONFIG_MARKERS = (
     "vite.config.ts",
@@ -216,7 +217,7 @@ def looks_like_webapp(repo_root: Path) -> bool:
         for value in scripts.values():
             if isinstance(value, str):
                 lower = value.lower()
-                if any(marker in lower for marker in SCRIPT_MARKERS):
+                if any(pattern.search(lower) for pattern in SCRIPT_PATTERNS):
                     return True
 
     for key in ("dependencies", "devDependencies", "peerDependencies"):
