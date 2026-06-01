@@ -80,6 +80,9 @@ pi-mods/
 | Stop tracking | `bin/pi-sync rm <logical-path>` |
 | Show diff | `bin/pi-sync diff [logical-path]` |
 | Force resolve conflict | `bin/pi-sync resolve <path> --repo\|--live` |
+| Discover/assign webapp ports | `bin/dev-ports scan /Users/michael/Projects/Code` |
+| List assigned webapp ports | `bin/dev-ports list` |
+| Get one repo's assigned port | `bin/dev-ports ensure /path/to/repo` |
 | Show active package sources | `jq '.packages' ~/.pi/agent/settings.json` |
 | Install upstream pi-plan package | `cd pi-customizations/packages/pi-plan && node install.mjs` |
 | Test local pi-plan fork | `cd pi-customizations/packages/pi-plan && npm test` |
@@ -143,5 +146,6 @@ Debugging rule: **treat `~/.pi/agent/settings.json` as the authority for what pi
 - **Auto-complexity:** Routing tiers are `simple → gpt-5.4-mini`, `moderate → gpt-5.3-codex`, `complex → gpt-5.4`. Tuning history is preserved in `auto-complexity.json`.
 - **Superset integration:** `superset-hooks.ts` is a no-op outside Superset; detects via `SUPERSET_TERMINAL_ID / SUPERSET_TAB_ID / SUPERSET_PANE_ID` env vars.
 - **Sound extension:** reads MP3 files from `pi-customizations/sounds/` in the repo, syncs them to `~/.pi/agent/sounds/`, and only chimes for interactive runs (`ctx.hasUI !== false`).
+- **Webapp dev ports:** `bin/dev-ports` stores a machine-local registry at `~/.pi/agent/dev-ports.json`, assigns stable per-repo ports starting at `5173`, and lets agents/users see which assigned ports are currently listening.
 - **pi-plan fork:** sourced from `github.com/ifiokjr/oh-pi`. Has its own package-local Vitest suite under `tests/`; run it from `pi-customizations/packages/pi-plan/` with `npm test`.
 - **pi-mission-control fork:** starts from the installed `pi-mission-control` package, but the intended long-term source of truth is now `pi-customizations/packages/pi-mission-control/` once `~/.pi/agent/settings.json` points at that repo path.

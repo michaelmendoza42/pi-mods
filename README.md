@@ -45,6 +45,11 @@ bin/pi-sync rm <logical-path>
 # Force conflict resolution direction
 bin/pi-sync resolve <logical-path> --repo
 bin/pi-sync resolve <logical-path> --live
+
+# Assign stable per-repo webapp dev ports
+bin/dev-ports scan /Users/michael/Projects/Code
+bin/dev-ports list
+bin/dev-ports ensure /path/to/repo
 ```
 
 ## Key behavior / caveats
@@ -98,3 +103,4 @@ jq '.packages' ~/.pi/agent/settings.json
 
 - Project-specific agent guidance: `AGENTS.md`
 - Sync usage notes: `bin/README.md`
+- Webapp port registry helper: `bin/dev-ports`

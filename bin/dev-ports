@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Assign stable unique dev ports to local webapp repos."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Tuple
+
+REGISTRY_PATH = Path(os.environ.get("DEV_PORTS_REGISTRY", str(Path.home() / ".pi" / "agent" / "dev-ports.json"))).expanduser()
+DEFAULT_START_PORT = int(os.environ.get("DEV_PORTS_START_PORT", "5173"))
+IGNORED_DIRS = {
+    ".git",
+    ".claude",
+    ".pi",
+    ".worktrees",
+    "node_modules",
+    ".next",
+    ".nuxt",
+    ".turbo",
+    "dist",
+    "build",
+    "coverage",
+    ".cache",
+    ".idea",
+    ".vscode",
+}
+WEB_MARKERS = {
+    "vite",
+    "next",
+    "astro",
+    "nuxt",
+    "nuxi",
+    "react-scripts",
+    "@sveltejs/kit",
+    "gatsby",
+    "@remix-run/dev",
+    "@angular/cli",
+    "parcel",
+    "@parcel/core",
+    "webpack-dev-server",
+    "@storybook/react-vite",
+    "@storybook/vue3-vite",
+    "@storybook/html-vite",
+    "@storybook/sveltekit",
+    "@tanstack/start",
+}
+SCRIPT_MARKERS = (
+    "vite",
+    "next dev",
+    "astro dev",
+    "nuxt dev",
+    "nuxi dev",
+    "svelte-kit",
+    "remix dev",
+    "react-scripts start",
+    "ng serve",
+    "gatsby develop",
+    "webpack serve",
+    "parcel",
+)
+CONFIG_MARKERS = (
+    "vite.config.ts",
+    "vite.config.js",
+    "vite.config.mjs",
+    "vite.config.cjs",
+    "next.config.js",
+    "next.config.mjs",
+    "next.config.ts",
+    "astro.config.mjs",
+    "astro.config.ts",
+    "nuxt.config.ts",
+    "nuxt.config.js",
+    "svelte.config.js",
+    "svelte.config.ts",
+    "remix.config.js",
+    "remix.config.ts",
+)
+
+
+@dataclass
+class RepoEntry:
+    path: str
+    port: int
+    name: str
+    added_at: str
+
+
+def eprint(*args: object) -> None:
+    print(*args, file=sys.stderr)
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def usage() -> int:
+    print(
+        """dev-ports — stable per-repo dev port registry
+
+Usage:
+  dev-ports list
+  dev-ports status
+  dev-ports scan <root> [more-roots...]
+  dev-ports sync <root> [more-roots...]
+  dev-ports ensure <repo-or-subdir>
+  dev-ports port <repo-or-subdir>
+  dev-ports remove <repo-or-subdir>
+  dev-ports doctor
+  dev-ports help
+
+Notes:
+  - Registry path defaults to ~/.pi/agent/dev-ports.json
+  - First assigned port defaults to 5173
+  - ensure/port normalize paths to the git repo root when possible
+"""
+    )
+    return 0
+
+
+def load_registry() -> dict:
+    if not REGISTRY_PATH.exists():
+        REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        data = {"version": 1, "startPort": DEFAULT_START_PORT, "repos": {}}
+        REGISTRY_PATH.write_text(json.dumps(data, indent=2) + "\n")
+        return data
+
+    try:
+        data = json.loads(REGISTRY_PATH.read_text())
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"Registry is not valid JSON: {REGISTRY_PATH}\n{exc}")
+
+    if not isinstance(data, dict):
+        raise SystemExit(f"Registry root must be an object: {REGISTRY_PATH}")
+    data.setdefault("version", 1)
+    data.setdefault("startPort", DEFAULT_START_PORT)
+    data.setdefault("repos", {})
+    if not isinstance(data["repos"], dict):
+        raise SystemExit(f"Registry repos must be an object: {REGISTRY_PATH}")
+    return data
+
+
+def save_registry(data: dict) -> None:
+    REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = REGISTRY_PATH.with_suffix(REGISTRY_PATH.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    tmp.replace(REGISTRY_PATH)
+
+
+def canonical_path(raw: str) -> str:
+    p = Path(raw).expanduser()
+    if not p.exists():
+        raise SystemExit(f"Path does not exist: {raw}")
+    if p.is_file():
+        p = p.parent
+    resolved = p.resolve()
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(resolved), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        git_root = out.stdout.strip()
+        if git_root:
+            return str(Path(git_root).resolve())
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    return str(resolved)
+
+
+def next_port(data: dict) -> int:
+    used = {
+        int(entry.get("port"))
+        for entry in data.get("repos", {}).values()
+        if isinstance(entry, dict) and str(entry.get("port", "")).isdigit()
+    }
+    port = int(data.get("startPort", DEFAULT_START_PORT))
+    while port in used:
+        port += 1
+    return port
+
+
+def ensure_entry(data: dict, repo_path: str) -> Tuple[int, bool]:
+    repos = data.setdefault("repos", {})
+    existing = repos.get(repo_path)
+    if isinstance(existing, dict) and str(existing.get("port", "")).isdigit():
+        return int(existing["port"]), False
+
+    port = next_port(data)
+    repos[repo_path] = {
+        "port": port,
+        "name": Path(repo_path).name,
+        "addedAt": now_iso(),
+    }
+    return port, True
+
+
+def looks_like_webapp(repo_root: Path) -> bool:
+    package_json = repo_root / "package.json"
+    if not package_json.exists():
+        return False
+
+    try:
+        pkg = json.loads(package_json.read_text())
+    except json.JSONDecodeError:
+        return False
+
+    scripts = pkg.get("scripts") or {}
+    if isinstance(scripts, dict):
+        for value in scripts.values():
+            if isinstance(value, str):
+                lower = value.lower()
+                if any(marker in lower for marker in SCRIPT_MARKERS):
+                    return True
+
+    for key in ("dependencies", "devDependencies", "peerDependencies"):
+        deps = pkg.get(key) or {}
+        if isinstance(deps, dict) and any(name in deps for name in WEB_MARKERS):
+            return True
+
+    return any((repo_root / name).exists() for name in CONFIG_MARKERS)
+
+
+def scan_roots(roots: Iterable[str], data: dict) -> List[Tuple[str, int, bool]]:
+    discovered: List[Tuple[str, int, bool]] = []
+    seen: set[str] = set()
+
+    for raw_root in roots:
+        root = Path(raw_root).expanduser().resolve()
+        if not root.exists() or not root.is_dir():
+            eprint(f"Skipping missing root: {raw_root}")
+            continue
+
+        for current_root, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_DIRS)
+            current = Path(current_root)
+            if "package.json" not in filenames:
+                continue
+            if not (current / ".git").exists():
+                continue
+            repo_path = str(current.resolve())
+            if repo_path in seen:
+                continue
+            seen.add(repo_path)
+            if not looks_like_webapp(current):
+                continue
+            port, created = ensure_entry(data, repo_path)
+            discovered.append((repo_path, port, created))
+
+    if discovered:
+        save_registry(data)
+    return sorted(discovered, key=lambda item: item[1])
+
+
+def pid_cwd(pid: str) -> Optional[str]:
+    try:
+        out = subprocess.run(
+            ["lsof", "-a", "-p", pid, "-d", "cwd", "-Fn"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return None
+
+    for line in out.stdout.splitlines():
+        if line.startswith("n"):
+            return line[1:]
+    return None
+
+
+def port_process(port: int) -> Optional[Tuple[str, str, Optional[str]]]:
+    try:
+        out = subprocess.run(
+            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpct"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return None
+
+    pid = None
+    command = None
+    for line in out.stdout.splitlines():
+        if line.startswith("p") and pid is None:
+            pid = line[1:]
+        elif line.startswith("c") and command is None:
+            command = line[1:]
+    if pid:
+        return pid, command or "?", pid_cwd(pid)
+    return None
+
+
+def print_list(data: dict) -> int:
+    repos = data.get("repos", {})
+    rows = []
+    for repo_path, entry in repos.items():
+        if not isinstance(entry, dict) or not str(entry.get("port", "")).isdigit():
+            continue
+        port = int(entry["port"])
+        running = port_process(port)
+        exists = Path(repo_path).exists()
+        if running:
+            pid, command, cwd = running
+            repo_real = str(Path(repo_path).resolve()) if exists else repo_path
+            cwd_real = str(Path(cwd).resolve()) if cwd and Path(cwd).exists() else cwd
+            if cwd_real and (cwd_real == repo_real or cwd_real.startswith(repo_real + os.sep)):
+                state = f"running pid={pid} cmd={command}"
+            else:
+                state = f"occupied pid={pid} cmd={command}"
+        elif exists:
+            state = "idle"
+        else:
+            state = "missing"
+        rows.append((port, state, repo_path))
+
+    rows.sort(key=lambda row: row[0])
+    if not rows:
+        print(f"Registry: {REGISTRY_PATH}")
+        print("No repos registered.")
+        return 0
+
+    width = max(len(str(port)) for port, _, _ in rows)
+    print(f"Registry: {REGISTRY_PATH}")
+    print(f"{'PORT'.ljust(width)}  STATE                     REPO")
+    for port, state, repo_path in rows:
+        print(f"{str(port).ljust(width)}  {state.ljust(25)} {repo_path}")
+    return 0
+
+
+def cmd_ensure(data: dict, arg: str) -> int:
+    repo = canonical_path(arg)
+    port, created = ensure_entry(data, repo)
+    if created:
+        save_registry(data)
+    print(port)
+    return 0
+
+
+def cmd_port(data: dict, arg: str) -> int:
+    repo = canonical_path(arg)
+    entry = data.get("repos", {}).get(repo)
+    if not isinstance(entry, dict) or not str(entry.get("port", "")).isdigit():
+        raise SystemExit(f"Repo is not registered: {repo}\nRun: dev-ports ensure {repo}")
+    print(entry["port"])
+    return 0
+
+
+def cmd_remove(data: dict, arg: str) -> int:
+    repo = canonical_path(arg)
+    repos = data.get("repos", {})
+    if repo not in repos:
+        raise SystemExit(f"Repo is not registered: {repo}")
+    del repos[repo]
+    save_registry(data)
+    print(f"Removed {repo}")
+    return 0
+
+
+def cmd_doctor(data: dict) -> int:
+    repos = data.get("repos", {})
+    print(f"Registry: {REGISTRY_PATH}")
+    print(f"Registered repos: {len(repos)}")
+    print(f"Start port: {int(data.get('startPort', DEFAULT_START_PORT))}")
+    print(f"Next available port: {next_port(data)}")
+    return 0
+
+
+def main(argv: List[str]) -> int:
+    if len(argv) < 2 or argv[1] in {"help", "--help", "-h"}:
+        return usage()
+
+    command = argv[1]
+    data = load_registry()
+
+    if command in {"list", "status"}:
+        return print_list(data)
+    if command in {"scan", "sync"}:
+        if len(argv) < 3:
+            raise SystemExit("scan requires at least one root path")
+        discovered = scan_roots(argv[2:], data)
+        if not discovered:
+            print("No webapp repos discovered.")
+            return 0
+        for repo_path, port, created in discovered:
+            verb = "assigned" if created else "kept"
+            print(f"{verb:8} {port}  {repo_path}")
+        return 0
+    if command == "ensure":
+        if len(argv) != 3:
+            raise SystemExit("ensure requires exactly one repo path")
+        return cmd_ensure(data, argv[2])
+    if command == "port":
+        if len(argv) != 3:
+            raise SystemExit("port requires exactly one repo path")
+        return cmd_port(data, argv[2])
+    if command == "remove":
+        if len(argv) != 3:
+            raise SystemExit("remove requires exactly one repo path")
+        return cmd_remove(data, argv[2])
+    if command == "doctor":
+        return cmd_doctor(data)
+
+    raise SystemExit(f"Unknown command: {command}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

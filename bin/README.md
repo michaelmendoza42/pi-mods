@@ -89,6 +89,29 @@ git diff
 git commit
 ```
 
+## `dev-ports`
+
+`bin/dev-ports` keeps a machine-local registry of stable unique ports for local webapp repos.
+
+Typical workflow:
+
+```bash
+# Discover repos and assign ports starting at 5173
+bin/dev-ports scan /Users/michael/Projects/Code
+
+# Show assigned ports + whether anything is currently listening there
+bin/dev-ports list
+
+# Get or create the assigned port for one repo
+PORT="$(bin/dev-ports ensure /path/to/repo)"
+```
+
+Registry details:
+- default registry path: `~/.pi/agent/dev-ports.json`
+- default starting port: `5173`
+- assignments are stable per repo even when the app is not running
+- `ensure` normalizes to the git repo root when possible, so subdirectories map to the same repo entry
+
 ## Notes
 
 - Live-only items are never auto-added; they stay untracked until you explicitly

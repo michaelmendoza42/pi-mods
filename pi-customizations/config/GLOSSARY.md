@@ -41,6 +41,12 @@ How to use:
 - **Aliases:** work mode, risk mode, execution path
 - **Notes:** default to `Standard`, escalate after inspection if risk is higher than expected, and do not de-escalate without saying why. Mixed-risk work should usually use the highest justified mode unless the risky portion can be cleanly isolated.
 
+### Dev port registry
+- **Where:** `/Users/michael/Projects/Code/pi-mods/bin/dev-ports`, `pi-customizations/config/AGENTS.md`
+- **Meaning:** the machine-local registry that assigns one stable dev-server port to each local webapp repo, starting at 5173 and incrementing upward.
+- **Aliases:** repo port map, assigned webapp port, stable dev port
+- **Notes:** agents should call `bin/dev-ports ensure <repo>` before starting a local webapp and then pass that exact port into the framework command instead of assuming the default port is free.
+
 ### Mission umbrella command
 - **Where:** `pi-customizations/packages/pi-mission-control/src/index.ts`, live slash command `/mission`
 - **Meaning:** the single top-level mission entrypoint that should accept the user's build/fix/solve goal directly, prompt for one when omitted in interactive mode, and hand that kickoff into the orchestrator without a separate `/mission init` message hop.

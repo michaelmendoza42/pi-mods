@@ -29,6 +29,29 @@ asks to retrofit an existing repository.
 When relevant, point to that template instead of re-explaining the entire
 pattern from scratch.
 
+## Local webapp dev ports
+
+Use `/Users/michael/Projects/Code/pi-mods/bin/dev-ports` as the source of truth
+for local webapp repo port assignments.
+
+Rules:
+- Before starting a local webapp dev server, run `bin/dev-ports ensure <repo>`
+  (or the absolute path above when outside `pi-mods`) and use the returned port.
+- Treat the assigned port as stable per repo, even when the app is not running.
+- Prefer passing the port explicitly to the dev command instead of relying on a
+  framework default.
+- If the repo is not registered yet, use `bin/dev-ports scan <root>` for bulk
+  discovery or `bin/dev-ports ensure <repo>` for one-off assignment.
+- Use `bin/dev-ports list` to see assigned ports and whether anything is
+  currently listening on them.
+
+Examples:
+- Vite: `npm run dev -- --port "$PORT"`
+- Next.js: `npm run dev -- --port "$PORT"`
+- Astro: `npm run dev -- --port "$PORT"`
+- Other tools: use their explicit port flag or repo-local env override with the
+  assigned value instead of falling back to 5173.
+
 ## Subagent orchestration defaults
 
 When a task can be split into **independent** subtasks, prefer the `subagent`
