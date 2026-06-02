@@ -48,10 +48,10 @@ How to use:
 - **Notes:** prefer existing source-of-truth docs over parallel writeups, retire old wording/behavior instead of leaving both paths around, and make the Playwright coverage fail for the old behavior.
 
 ### Dev port registry
-- **Where:** `/Users/michael/Projects/Code/pi-mods/bin/dev-ports`, `pi-customizations/config/AGENTS.md`
+- **Where:** `<pi-mods>/bin/dev-ports`, `pi-customizations/config/AGENTS.md`, `pi-customizations/extensions/sound-on-agent-done.ts`
 - **Meaning:** the machine-local registry that assigns one stable dev-server port to each local webapp repo, starting at 5173 and incrementing upward.
 - **Aliases:** repo port map, assigned webapp port, stable dev port
-- **Notes:** agents should call `bin/dev-ports ensure <repo>` before starting a local webapp and then pass that exact port into the framework command instead of assuming the default port is free.
+- **Notes:** agents should call `bin/dev-ports ensure <repo>` before starting a local webapp, bind the server to `0.0.0.0`, and pass that exact port into the framework command instead of assuming the default port is free. When interactive code-writing turns finish in a registered webapp repo, Pi now surfaces the matching local URL (`http://127.0.0.1:<port>`) in the UI. When outside the `pi-mods` repo, resolve the real checkout path first instead of assuming a machine-specific absolute path.
 
 ### Mission umbrella command
 - **Where:** `pi-customizations/packages/pi-mission-control/src/index.ts`, live slash command `/mission`

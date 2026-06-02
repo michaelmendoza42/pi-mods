@@ -31,26 +31,34 @@ pattern from scratch.
 
 ## Local webapp dev ports
 
-Use `/Users/michael/Projects/Code/pi-mods/bin/dev-ports` as the source of truth
-for local webapp repo port assignments.
+Use the `bin/dev-ports` script from the checked-out `pi-mods` repo as the
+source of truth for local webapp repo port assignments. Prefer the stable
+checkout at `$HOME/Projects/Code/pi-mods/bin/dev-ports`; if it is missing,
+locate the actual `pi-mods` checkout before guessing.
 
 Rules:
 - Before starting a local webapp dev server, run `bin/dev-ports ensure <repo>`
-  (or the absolute path above when outside `pi-mods`) and use the returned port.
+  (or the resolved `pi-mods/bin/dev-ports` path when outside `pi-mods`) and use
+  the returned port.
 - Treat the assigned port as stable per repo, even when the app is not running.
-- Prefer passing the port explicitly to the dev command instead of relying on a
-  framework default.
+- Always bind local webapp dev servers to `0.0.0.0` so they listen on all IPv4
+  interfaces, unless the repo has a documented exception.
+- Prefer passing the port and host explicitly to the dev command instead of
+  relying on framework defaults.
+- Even when the dev server binds to `0.0.0.0`, prefer using
+  `http://127.0.0.1:$PORT` as the local browser URL you display or open.
 - If the repo is not registered yet, use `bin/dev-ports scan <root>` for bulk
   discovery or `bin/dev-ports ensure <repo>` for one-off assignment.
 - Use `bin/dev-ports list` to see assigned ports and whether anything is
   currently listening on them.
 
 Examples:
-- Vite: `npm run dev -- --port "$PORT"`
-- Next.js: `npm run dev -- --port "$PORT"`
-- Astro: `npm run dev -- --port "$PORT"`
-- Other tools: use their explicit port flag or repo-local env override with the
-  assigned value instead of falling back to 5173.
+- Vite: `npm run dev -- --host 0.0.0.0 --port "$PORT"`
+- Next.js: `npm run dev -- --hostname 0.0.0.0 --port "$PORT"`
+- Astro: `npm run dev -- --host 0.0.0.0 --port "$PORT"`
+- Other tools: use their explicit port flag plus the tool's explicit
+  `0.0.0.0` host/hostname override instead of falling back to localhost or
+  `5173`.
 
 ## Subagent orchestration defaults
 
