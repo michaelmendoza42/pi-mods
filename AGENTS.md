@@ -46,6 +46,7 @@ pi-mods/
 │   │   ├── cleanup-help/
 │   │   ├── finish-up/
 │   │   ├── pi/
+│   │   ├── refine/
 │   │   ├── review-plan/
 │   │   └── troubleshoot-iterate/
 │   ├── sounds/          # Local sound assets → ~/.pi/agent/sounds/ (MP3s gitignored, synced live)

@@ -41,6 +41,12 @@ How to use:
 - **Aliases:** work mode, risk mode, execution path
 - **Notes:** default to `Standard`, escalate after inspection if risk is higher than expected, and do not de-escalate without saying why. Mixed-risk work should usually use the highest justified mode unless the risky portion can be cleanly isolated.
 
+### Refine skill
+- **Where:** `pi-customizations/skills/refine/SKILL.md`
+- **Meaning:** an anti-reversion hardening pass that protects an important behavior, feature, workflow, or shared term by updating canonical docs, improving discoverability, removing contradictory stale material, and adding or updating Playwright regression coverage.
+- **Aliases:** anti-reversion pass, harden-the-change pass, lock-it-in pass
+- **Notes:** prefer existing source-of-truth docs over parallel writeups, retire old wording/behavior instead of leaving both paths around, and make the Playwright coverage fail for the old behavior.
+
 ### Dev port registry
 - **Where:** `/Users/michael/Projects/Code/pi-mods/bin/dev-ports`, `pi-customizations/config/AGENTS.md`
 - **Meaning:** the machine-local registry that assigns one stable dev-server port to each local webapp repo, starting at 5173 and incrementing upward.
