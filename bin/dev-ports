@@ -153,6 +153,49 @@ def save_registry(data: dict) -> None:
     tmp.replace(REGISTRY_PATH)
 
 
+def migrate_registry_paths(data: dict) -> bool:
+    """Repair stale absolute paths after a checkout moves between home roots."""
+    repos = data.get("repos", {})
+    if not isinstance(repos, dict):
+        return False
+
+    migrated = False
+    marker = ("Projects", "Code")
+    for saved_path, entry in list(repos.items()):
+        if not isinstance(entry, dict):
+            continue
+
+        saved = Path(saved_path)
+        if saved.exists():
+            target_path = canonical_path(str(saved))
+        else:
+            parts = saved.parts
+            try:
+                marker_index = next(
+                    index
+                    for index in range(len(parts) - 1)
+                    if parts[index : index + 2] == marker
+                )
+            except StopIteration:
+                continue
+
+            candidate = Path.home().joinpath(*marker, *parts[marker_index + 2 :])
+            if not candidate.exists():
+                continue
+            target_path = canonical_path(str(candidate))
+
+        if target_path == saved_path:
+            continue
+        if target_path in repos:
+            del repos[saved_path]
+        else:
+            repos[target_path] = entry
+            repos[target_path]["name"] = Path(target_path).name
+            del repos[saved_path]
+        migrated = True
+    return migrated
+
+
 def canonical_path(raw: str) -> str:
     p = Path(raw).expanduser()
     if not p.exists():
@@ -380,6 +423,9 @@ def main(argv: List[str]) -> int:
 
     command = argv[1]
     data = load_registry()
+    if migrate_registry_paths(data):
+        save_registry(data)
+        eprint("Migrated stale registry paths to the current home directory.")
 
     if command in {"list", "status"}:
         return print_list(data)
