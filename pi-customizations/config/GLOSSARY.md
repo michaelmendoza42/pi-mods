@@ -59,6 +59,12 @@ How to use:
 - **Aliases:** mission kickoff command, mission entrypoint
 - **Notes:** `/mission dashboard` preserves the older board-first flow, while `/discuss` and `/plan` can hand off by sending one `/mission ...` message with kickoff context embedded in the args.
 
+### Workflow mode rail
+- **Where:** `pi-customizations/extensions/workflow-modes.ts`, bottom-left below-editor widget
+- **Meaning:** the always-visible shortcut rail for `/plan`, `/discuss`, and `/mission`, with the currently active workflow mode highlighted.
+- **Aliases:** mode shortcuts, bottom-left modes, workflow shortcuts
+- **Notes:** these workflow modes are treated as mutually exclusive for user-typed slash commands. Starting a different one while another is active shows a warning and tells the user to exit or clear the active mode first. Re-invoking the already-active command is still allowed so users can toggle or inspect that same mode.
+
 ### Proof before handoff
 - **Where:** `pi-customizations/config/AGENTS.md`, `pi-customizations/config/PLAN.prompt.md`, `pi-customizations/packages/pi-plan/prompts/PLAN.prompt.md`, `pi-customizations/skills/mission-orchestrator/SKILL.md`
 - **Meaning:** a deliverable contract that forbids evidence-free completion claims for non-trivial work; agents must validate behavior and attach concrete proof before calling work ready.
