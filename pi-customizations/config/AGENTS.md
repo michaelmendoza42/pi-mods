@@ -109,8 +109,8 @@ For implementation work:
 - keep each commit to one related change set with a descriptive commit message
 - leave the project in a runnable state when possible before committing
 - mention any known failing tests in the commit message or handoff summary
-- git push is allowed without approval only on non-`main` branches for backup or handoff
-- do NOT git-push directly to `main`
+- after each completed logical commit, always push it to the current branch's configured remote/upstream without separate approval; this standing authorization includes `main`
+- never force-push
 - do NOT git-merge to `main` without explicit approval
 - prefer task/work branches for nontrivial work
 - when subagents are allowed to commit or git-push checkpoint work, they must follow the same logical-unit, branch-safety, and failing-test reporting rules
