@@ -53,6 +53,12 @@ How to use:
 - **Aliases:** repo port map, assigned webapp port, stable dev port
 - **Notes:** agents should call `bin/dev-ports ensure <repo>` before starting a local webapp, bind the server to `0.0.0.0`, and pass that exact port into the framework command instead of assuming the default port is free. When interactive code-writing turns finish in a registered webapp repo, Pi now surfaces the matching local URL (`http://127.0.0.1:<port>`) in the UI. When outside the `pi-mods` repo, resolve the real checkout path first instead of assuming a machine-specific absolute path.
 
+### Civitai authorized download
+- **Where:** `pi-customizations/skills/civitai-red-download/`
+- **Meaning:** a repeatable Pi skill that resolves a pasted Civitai.red model or version URL and downloads a selected model file only with the user’s official `CIVITAI_API_TOKEN`.
+- **Aliases:** Civitai downloader, Civitai.red download skill
+- **Notes:** it uses only Civitai API metadata plus the authorized download endpoint; it never stores or logs tokens, automates login, reuses browser sessions, scrapes pages, or works around authorization and availability controls.
+
 ### Mission umbrella command
 - **Where:** `pi-customizations/packages/pi-mission-control/src/index.ts`, live slash command `/mission`
 - **Meaning:** the single top-level mission entrypoint that should accept the user's build/fix/solve goal directly, prompt for one when omitted in interactive mode, and hand that kickoff into the orchestrator without a separate `/mission init` message hop.
