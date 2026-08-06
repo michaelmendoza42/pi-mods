@@ -47,25 +47,28 @@ class StripAuthorizationOnRedirect(HTTPRedirectHandler):
 
 def parse_input(value: str) -> tuple[str, int]:
     """Return (kind, id), accepting a version id or safe Civitai.red URL."""
-    if value.isdigit():
-        return ("version", int(value))
+    try:
+        if value.isdigit():
+            return ("version", int(value))
 
-    parsed = urlparse(value)
-    if parsed.scheme != "https" or parsed.netloc.lower() not in {"civitai.red", "www.civitai.red"}:
-        raise DownloadError("INPUT must be a numeric version ID or an https://civitai.red URL.")
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or parsed.netloc.lower() not in {"civitai.red", "www.civitai.red"}:
+            raise DownloadError("INPUT must be a numeric version ID or an https://civitai.red URL.")
 
-    version_match = VERSION_PATH.fullmatch(parsed.path)
-    if version_match:
-        return ("version", int(version_match.group(1)))
+        version_match = VERSION_PATH.fullmatch(parsed.path)
+        if version_match:
+            return ("version", int(version_match.group(1)))
 
-    model_match = MODEL_PATH.fullmatch(parsed.path)
-    if model_match:
-        version_ids = parse_qs(parsed.query).get("modelVersionId", [])
-        if version_ids:
-            if len(version_ids) != 1 or not version_ids[0].isdigit():
-                raise DownloadError("modelVersionId must contain one numeric version ID.")
-            return ("version", int(version_ids[0]))
-        return ("model", int(model_match.group(1)))
+        model_match = MODEL_PATH.fullmatch(parsed.path)
+        if model_match:
+            version_ids = parse_qs(parsed.query).get("modelVersionId", [])
+            if version_ids:
+                if len(version_ids) != 1 or not version_ids[0].isdigit():
+                    raise DownloadError("modelVersionId must contain one numeric version ID.")
+                return ("version", int(version_ids[0]))
+            return ("model", int(model_match.group(1)))
+    except (TypeError, ValueError) as error:
+        raise DownloadError("INPUT must contain a valid Civitai.red model or version ID.") from error
 
     raise DownloadError("INPUT must be a Civitai.red model page or model-version API URL.")
 
@@ -119,7 +122,7 @@ def choose_file(files: Any, requested_name: str | None) -> dict[str, Any]:
         if len(matches) == 1:
             return matches[0]
         raise DownloadError("Requested --file was not found. Available files:\n" + format_files(valid_files))
-    primary = [item for item in valid_files if item.get("primary") is True]
+    primary = [item for item in valid_files if bool(item.get("primary"))]
     if len(primary) == 1:
         return primary[0]
     if len(valid_files) == 1:
