@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -110,6 +111,7 @@ Usage:
   dev-ports scan <root> [more-roots...]
   dev-ports sync <root> [more-roots...]
   dev-ports ensure <repo-or-subdir>
+  dev-ports claim <repo-or-subdir>
   dev-ports port <repo-or-subdir>
   dev-ports remove <repo-or-subdir>
   dev-ports doctor
@@ -218,6 +220,12 @@ def canonical_path(raw: str) -> str:
     return str(resolved)
 
 
+def port_is_listening(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
+        connection.settimeout(0.05)
+        return connection.connect_ex(("127.0.0.1", port)) == 0
+
+
 def next_port(data: dict) -> int:
     used = {
         int(entry.get("port"))
@@ -225,7 +233,7 @@ def next_port(data: dict) -> int:
         if isinstance(entry, dict) and str(entry.get("port", "")).isdigit()
     }
     port = int(data.get("startPort", DEFAULT_START_PORT))
-    while port in used:
+    while port in used or port_is_listening(port):
         port += 1
     return port
 
@@ -388,6 +396,21 @@ def cmd_ensure(data: dict, arg: str) -> int:
     return 0
 
 
+def cmd_claim(data: dict, arg: str) -> int:
+    """Return a stable port, moving a stale assignment away from a live listener."""
+    repo = canonical_path(arg)
+    port, created = ensure_entry(data, repo)
+    if not created and port_is_listening(port):
+        port = next_port(data)
+        data["repos"][repo]["port"] = port
+        data["repos"][repo]["reassignedAt"] = now_iso()
+        created = True
+    if created:
+        save_registry(data)
+    print(port)
+    return 0
+
+
 def cmd_port(data: dict, arg: str) -> int:
     repo = canonical_path(arg)
     entry = data.get("repos", {}).get(repo)
@@ -444,6 +467,10 @@ def main(argv: List[str]) -> int:
         if len(argv) != 3:
             raise SystemExit("ensure requires exactly one repo path")
         return cmd_ensure(data, argv[2])
+    if command == "claim":
+        if len(argv) != 3:
+            raise SystemExit("claim requires exactly one repo path")
+        return cmd_claim(data, argv[2])
     if command == "port":
         if len(argv) != 3:
             raise SystemExit("port requires exactly one repo path")
